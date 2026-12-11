@@ -12,18 +12,18 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-      className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-gray-200 dark:border-[#3a3634] bg-white dark:bg-[#1f1b18] text-sm font-medium transition-all hover:bg-gray-50 dark:hover:bg-[#2b2725]"
+      className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border dark:border-gray-700 bg-white dark:bg-primary-dark text-sm font-medium transition-all hover:bg-cream-dark dark:hover:bg-primary/20"
       aria-label="Toggle theme"
     >
       {theme === 'dark' ? (
         <>
-          <span className="text-amber-wedding">☀️</span>
-          <span className="text-xs tracking-wide uppercase">Light Mode</span>
+          <span className="text-gold">☀️</span>
+          <span className="text-xs tracking-wide uppercase hidden sm:inline">Light</span>
         </>
       ) : (
         <>
           <span className="text-primary">🌙</span>
-          <span className="text-xs tracking-wide uppercase text-gray-600">Dark Mode</span>
+          <span className="text-xs tracking-wide uppercase hidden sm:inline">Dark</span>
         </>
       )}
     </button>

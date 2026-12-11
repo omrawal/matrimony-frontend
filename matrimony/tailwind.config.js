@@ -8,26 +8,34 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: {
-          DEFAULT: '#8B3D5E', // Premium Matrimonial Rose
-          600: '#74314E',
-          700: '#5C243D',
-          50: '#FDF6F9',
-          soft: 'rgba(139, 61, 94, 0.08)'
-        },
-        amber: {
-          wedding: '#D4AF37' // Metallic Gold Accent
-        }
+        primary: '#7C2D12',
+        'primary-dark': '#451A03',
+        'primary-light': '#FEF3F2',
+        gold: '#B8860B',
+        'gold-light': '#FEF9E7',
+        cream: '#FDFBF7',
+        'cream-dark': '#F5F0E8',
+        text: '#1C1917',
+        'text-muted': '#78716C',
+        border: '#E7E5E4',
+        success: '#166534',
+        error: '#991B1B',
+      },
+      fontFamily: {
+        sans: ['DM Sans', 'sans-serif'],
+        serif: ['Cormorant Garamond', 'serif'],
       },
       borderRadius: {
         sm: '8px',
         md: '14px',
-        lg: '22px'
+        lg: '22px',
+        xl: '28px',
       },
       boxShadow: {
-        card: '0 10px 30px rgba(139, 61, 94, 0.04)',
-        premium: '0 20px 40px rgba(30, 22, 15, 0.06)'
-      }
+        card: '0 10px 30px rgba(124, 45, 18, 0.08)',
+        premium: '0 20px 40px rgba(124, 45, 18, 0.12)',
+        gold: '0 10px 30px rgba(184, 134, 11, 0.2)',
+      },
     }
   },
   plugins: [],

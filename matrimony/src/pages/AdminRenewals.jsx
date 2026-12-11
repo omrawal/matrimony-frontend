@@ -55,26 +55,26 @@ export default function AdminRenewals() {
     return { label: `${daysLeft}d left`, color: 'bg-green-100 text-green-700' };
   };
 
-  if (loading) return <div className="p-10 text-center">Loading...</div>;
+  if (loading) return <div className="p-10 text-center text-text/60">Loading...</div>;
 
   return (
-    <div className="max-w-6xl mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold dark:text-white">Renewal Pending</h1>
-        <div className="text-sm text-gray-500">
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-primary">Renewal Pending</h1>
+        <div className="text-sm text-text/50">
           {users.length} user(s) need attention
         </div>
       </div>
 
       {users.length === 0 ? (
-        <div className="bg-white dark:bg-[#1f1b18] p-8 rounded-xl shadow text-center text-gray-500">
+        <div className="bg-white p-8 rounded-xl shadow-sm border border-border text-center text-text/60">
           No profiles pending renewal. All profiles are up to date!
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#1f1b18] rounded-xl shadow-card overflow-hidden">
+        <div className="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left whitespace-nowrap">
-              <thead className="bg-gray-50 dark:bg-[#2b2725] text-gray-500 text-sm uppercase">
+              <thead className="bg-cream text-text/50 text-sm uppercase">
                 <tr>
                   <th className="p-4">Profile</th>
                   <th className="p-4">BSS ID</th>
@@ -85,7 +85,7 @@ export default function AdminRenewals() {
                   <th className="p-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-[#2b2725]">
+              <tbody className="divide-y divide-border">
                 {users.map(user => {
                   const status = getExpiryStatus(user);
                   const expiryDate = user.visibility_expires_at 
@@ -95,7 +95,7 @@ export default function AdminRenewals() {
                     : 'N/A';
 
                   return (
-                    <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-black/10 transition">
+                    <tr key={user.id} className="hover:bg-cream transition">
                       <td className="p-4 flex items-center gap-3">
                         <img 
                           src={user.profile_picture || 'https://via.placeholder.com/50'} 
@@ -103,13 +103,13 @@ export default function AdminRenewals() {
                           className="w-10 h-10 rounded-full object-cover" 
                         />
                         <div>
-                          <p className="font-bold dark:text-white">{user.full_name}</p>
-                          <p className="text-xs text-gray-500">{user.email}</p>
+                          <p className="font-bold text-primary">{user.full_name}</p>
+                          <p className="text-xs text-text/50">{user.email}</p>
                         </div>
                       </td>
                       <td className="p-4 font-mono text-sm font-bold text-primary">{user.username}</td>
-                      <td className="p-4 capitalize">{user.gender}</td>
-                      <td className="p-4 text-sm text-gray-600 dark:text-gray-300">{user.location || 'N/A'}</td>
+                      <td className="p-4 capitalize text-text/70">{user.gender}</td>
+                      <td className="p-4 text-sm text-text/70">{user.location || 'N/A'}</td>
                       <td className="p-4">
                         <span className={`text-xs font-bold px-2 py-1 rounded ${status.color}`}>
                           {status.label}
@@ -120,14 +120,14 @@ export default function AdminRenewals() {
                           </span>
                         )}
                       </td>
-                      <td className="p-4 text-sm text-gray-600 dark:text-gray-300">{expiryDate}</td>
+                      <td className="p-4 text-sm text-text/70">{expiryDate}</td>
                       <td className="p-4 text-right">
                         {renewingUser === user.id ? (
                           <div className="flex items-center gap-2 justify-end">
                             <select
                               value={renewDays}
                               onChange={(e) => setRenewDays(Number(e.target.value))}
-                              className="border rounded px-2 py-1 text-sm dark:bg-[#2b2725] dark:border-gray-700"
+                              className="border border-border rounded-lg px-2 py-1 text-sm bg-white focus:ring-2 focus:ring-primary"
                             >
                               <option value="180">6 months</option>
                               <option value="365">1 year</option>
@@ -135,13 +135,13 @@ export default function AdminRenewals() {
                             </select>
                             <button
                               onClick={() => handleRenew(user.id, user.username)}
-                              className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm font-bold rounded transition"
+                              className="px-3 py-1 bg-primary hover:bg-primary-dark text-white text-sm font-bold rounded-lg transition"
                             >
                               Confirm
                             </button>
                             <button
                               onClick={() => setRenewingUser(null)}
-                              className="px-3 py-1 border border-gray-300 text-sm rounded hover:bg-gray-100 transition"
+                              className="px-3 py-1 border border-border text-sm rounded-lg hover:bg-cream transition"
                             >
                               Cancel
                             </button>
@@ -149,7 +149,7 @@ export default function AdminRenewals() {
                         ) : (
                           <button
                             onClick={() => setRenewingUser(user.id)}
-                            className="px-4 py-2 bg-primary hover:bg-primary-600 text-white text-sm font-bold rounded-lg transition"
+                            className="px-4 py-2 bg-primary hover:bg-primary-dark text-white text-sm font-bold rounded-lg transition"
                           >
                             Renew
                           </button>

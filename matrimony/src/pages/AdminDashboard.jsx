@@ -131,33 +131,50 @@ export default function AdminDashboard() {
     }
   };
 
-  if (loading) return <div className="p-10 text-center">Loading...</div>;
+  if (loading) return <div className="p-10 text-center text-text/60">Loading...</div>;
 
   return (
-    <div className="max-w-6xl mx-auto p-6 space-y-6">
-      <h1 className="text-3xl font-bold dark:text-white mb-8">Admin Verification Dashboard</h1>
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-primary">Admin Verification Dashboard</h1>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/admin/users" className="px-4 py-2 rounded-lg border-2 border-primary text-primary font-medium hover:bg-primary/5 transition-all">
+            Manage Users
+          </Link>
+          <Link to="/admin/create-user" className="px-4 py-2 rounded-lg bg-primary text-white font-medium hover:bg-primary-dark transition-all">
+            + Create Profile
+          </Link>
+          <button
+            onClick={handleDownloadPdf}
+            disabled={isDownloading}
+            className="px-4 py-2 rounded-lg bg-gold text-primary font-medium hover:bg-gold-dark transition-all disabled:opacity-50"
+          >
+            {isDownloading ? 'Generating...' : '⬇ PDF'}
+          </button>
+        </div>
+      </div>
       
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="bg-white dark:bg-[#1f1b18] p-6 rounded-xl shadow-card">
-          <div className="text-sm text-gray-500 mb-2">Pending Verifications</div>
-          <div className="text-3xl font-bold text-primary">{pendingUsers.length}</div>
-          <Link to="/admin" className="text-xs text-primary hover:underline mt-2 inline-block">Review Now →</Link>
+        <div className="bg-white rounded-xl shadow-sm border border-border p-6">
+          <div className="text-sm text-text/60 mb-2">Pending Verifications</div>
+          <div className="text-3xl font-serif font-bold text-primary">{pendingUsers.length}</div>
+          <Link to="/admin" className="text-xs text-primary hover:text-primary-dark mt-2 inline-block">Review Now →</Link>
         </div>
-        <div className="bg-white dark:bg-[#1f1b18] p-6 rounded-xl shadow-card">
-          <div className="text-sm text-gray-500 mb-2">Renewal Pending</div>
-          <div className="text-3xl font-bold text-orange-600">{renewalCount}</div>
-          <Link to="/admin/renewals" className="text-xs text-primary hover:underline mt-2 inline-block">Manage Renewals →</Link>
+        <div className="bg-white rounded-xl shadow-sm border border-border p-6">
+          <div className="text-sm text-text/60 mb-2">Renewal Pending</div>
+          <div className="text-3xl font-serif font-bold text-gold">{renewalCount}</div>
+          <Link to="/admin/renewals" className="text-xs text-primary hover:text-primary-dark mt-2 inline-block">Manage Renewals →</Link>
         </div>
-        <div className="bg-white dark:bg-[#1f1b18] p-6 rounded-xl shadow-card">
-          <div className="text-sm text-gray-500 mb-2">Quick Actions</div>
+        <div className="bg-white rounded-xl shadow-sm border border-border p-6">
+          <div className="text-sm text-text/60 mb-2">Quick Actions</div>
           <div className="flex flex-wrap gap-2 mt-3">
-            <Link to="/admin/users" className="text-xs bg-primary text-white px-3 py-1.5 rounded hover:bg-primary-600 transition">Manage Users</Link>
-            <Link to="/admin/create-user" className="text-xs bg-green-600 text-white px-3 py-1.5 rounded hover:bg-green-700 transition">+ Create Profile</Link>
+            <Link to="/admin/users" className="text-xs px-3 py-1.5 rounded-lg border-2 border-primary text-primary hover:bg-primary/5 transition">Manage Users</Link>
+            <Link to="/admin/create-user" className="text-xs px-3 py-1.5 rounded-lg bg-primary text-white hover:bg-primary-dark transition">+ Create Profile</Link>
             <button
               onClick={handleDownloadPdf}
               disabled={isDownloading}
-              className="text-xs bg-purple-600 text-white px-3 py-1.5 rounded hover:bg-purple-700 transition disabled:opacity-50"
+              className="text-xs px-3 py-1.5 rounded-lg bg-gold text-primary hover:bg-gold-dark transition disabled:opacity-50"
             >
               {isDownloading ? 'Generating...' : '⬇ PDF'}
             </button>
@@ -166,31 +183,31 @@ export default function AdminDashboard() {
       </div>
       
       {pendingUsers.length === 0 ? (
-        <div className="bg-white dark:bg-[#1f1b18] p-8 rounded-xl shadow text-center text-gray-500">
+        <div className="bg-white rounded-xl shadow-sm border border-border p-8 text-center text-text/60">
           No pending verifications at the moment.
         </div>
       ) : (
-        <div className="grid gap-8">
+        <div className="space-y-6">
           {pendingUsers.map(user => (
-            <div key={user.id} className="bg-white dark:bg-[#1f1b18] p-6 rounded-xl shadow-card flex flex-col md:flex-row gap-6">
+            <div key={user.id} className="bg-white rounded-xl shadow-sm border border-border p-6 flex flex-col md:flex-row gap-6">
               
               <div className="md:w-1/3 space-y-4">
                 <div>
-                  <h3 className="text-xl font-bold dark:text-white">{user.full_name}</h3>
-                  <p className="text-gray-500 text-sm">{user.email}</p>
-                  <p className="text-gray-500 text-sm capitalize">Gender: {user.gender}</p>
+                  <h3 className="text-xl font-serif font-bold text-primary">{user.full_name}</h3>
+                  <p className="text-text/60 text-sm">{user.email}</p>
+                  <p className="text-text/60 text-sm capitalize">Gender: {user.gender}</p>
                 </div>
                 
                 <div className="flex gap-3 pt-4">
                   <button 
                     onClick={() => handleAction(user, 'approve')}
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded font-bold transition"
+                    className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg font-semibold transition"
                   >
                     Approve Selected
                   </button>
                   <button 
                     onClick={() => handleAction(user, 'reject')}
-                    className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded font-bold transition"
+                    className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg font-semibold transition"
                   >
                     Reject
                   </button>
@@ -200,7 +217,7 @@ export default function AdminDashboard() {
               <div className="md:w-2/3 grid grid-cols-2 gap-4">
                 {/* Profile Photos Column (With Checkboxes) */}
                 <div>
-                  <h4 className="font-semibold text-sm mb-2 text-gray-400 uppercase">
+                  <h4 className="font-semibold text-sm mb-2 text-text/50 uppercase">
                     Select Profile Photos
                   </h4>
                   <div className="grid grid-cols-2 gap-2">
@@ -218,7 +235,7 @@ export default function AdminDashboard() {
                           {/* Checkbox Overlay */}
                           <div 
                             onClick={() => togglePhotoSelection(user.id, url)}
-                            className="absolute top-2 left-2 w-6 h-6 bg-white rounded flex items-center justify-center border-2 shadow hover:scale-110 transition"
+                            className="absolute top-2 left-2 w-6 h-6 bg-white rounded flex items-center justify-center border-2 border-border shadow hover:scale-110 transition"
                           >
                             {isSelected && <span className="text-green-600 font-bold">✓</span>}
                           </div>
@@ -238,7 +255,7 @@ export default function AdminDashboard() {
 
                 {/* ID Proofs Column (Read/Download Only) */}
                 <div>
-                  <h4 className="font-semibold text-sm mb-2 text-gray-400 uppercase">Secure ID Proofs</h4>
+                  <h4 className="font-semibold text-sm mb-2 text-text/50 uppercase">Secure ID Proofs</h4>
                   <div className="grid grid-cols-1 gap-2">
                     {user.id_proofs.map((url, idx) => (
                       <div key={idx} className="relative group rounded overflow-hidden cursor-pointer border-2 border-red-500/50">
@@ -281,7 +298,7 @@ export default function AdminDashboard() {
             {/* Download Button */}
             <button 
               onClick={() => forceDownload(lightboxImg)}
-              className="absolute -top-10 left-0 bg-primary hover:bg-primary-600 text-white px-4 py-1 rounded shadow"
+              className="absolute -top-10 left-0 bg-primary hover:bg-primary-dark text-white px-4 py-1 rounded shadow"
             >
               ⬇ Download Image
             </button>

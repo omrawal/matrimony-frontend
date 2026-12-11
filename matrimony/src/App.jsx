@@ -14,24 +14,53 @@ import AdminUserManagement from './pages/AdminUserManagement';
 import AdminRenewals from './pages/AdminRenewals';
 import AdminCreateUser from './pages/AdminCreateUser';
 import Shortlist from './pages/Shortlist';
+import Home from './pages/Home';
+import AdminLogin from './admin/pages/AdminLogin';
+import AdminRoute from './admin/components/AdminRoute';
+import { AdminLayout } from './admin/components/AdminLayout';
+import AdminVerifications from './pages/AdminVerifications';
+import AdminPhotos from './pages/AdminPhotos';
+import AdminReports from './pages/AdminReports';
+import AdminAnalytics from './pages/AdminAnalytics';
+import AdminSettings from './pages/AdminSettings';
+import AdminAuditLogs from './pages/AdminAuditLogs';
+import AdminGroups from './pages/AdminGroups';
 
 export default function App() {
   return (
     <Router>
       <Routes>
+        {/* Public Routes */}
+        <Route path="/" element={<Layout showFooter={true}><Home /></Layout>} />
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
         
-        <Route path="/" element={<ProtectedRoute><Layout><Dashboard /></Layout></ProtectedRoute>} />
+        {/* Protected User Routes */}
         <Route path="/dashboard" element={<ProtectedRoute><Layout><Dashboard /></Layout></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Layout><Profile /></Layout></ProtectedRoute>} />
         <Route path="/shortlist" element={<ProtectedRoute><Layout><Shortlist /></Layout></ProtectedRoute>} />
         <Route path="/member/:id" element={<ProtectedRoute><Layout><MemberProfile/></Layout></ProtectedRoute>} />
         <Route path="/verify-account" element={<ProtectedRoute><Layout><VerifyAccount /></Layout></ProtectedRoute>} />
-        <Route path="/admin" element={<ProtectedRoute><Layout><AdminDashboard /></Layout></ProtectedRoute>} />
-        <Route path="/admin/users" element={<ProtectedRoute><Layout><AdminUserManagement /></Layout></ProtectedRoute>} />
-        <Route path="/admin/renewals" element={<ProtectedRoute><Layout><AdminRenewals /></Layout></ProtectedRoute>} />
-        <Route path="/admin/create-user" element={<ProtectedRoute><Layout><AdminCreateUser /></Layout></ProtectedRoute>} />
+        
+        {/* Admin Login (Public) */}
+        <Route path="/admin/login" element={<PublicRoute><AdminLogin /></PublicRoute>} />
+        
+        {/* Protected Admin Routes with AdminLayout */}
+        <Route element={<AdminRoute><AdminLayout /></AdminRoute>}>
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/users" element={<AdminUserManagement />} />
+          <Route path="/admin/verifications" element={<AdminVerifications />} />
+          <Route path="/admin/renewals" element={<AdminRenewals />} />
+          <Route path="/admin/photos" element={<AdminPhotos />} />
+          <Route path="/admin/reports" element={<AdminReports />} />
+          <Route path="/admin/analytics" element={<AdminAnalytics />} />
+          <Route path="/admin/admin/users" element={<AdminCreateUser />} />
+          <Route path="/admin/admin/groups" element={<AdminGroups />} />
+          <Route path="/admin/admin/settings" element={<AdminSettings />} />
+          <Route path="/admin/admin/audit-logs" element={<AdminAuditLogs />} />
+        </Route>
+        
+        {/* Catch-all */}
         <Route path="*" element={localStorage.getItem('token') ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />} />
       </Routes>
     </Router>

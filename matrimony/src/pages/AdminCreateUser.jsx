@@ -45,23 +45,23 @@ export default function AdminCreateUser() {
     }
   };
 
-  const inputCls = 'w-full p-2 border rounded bg-gray-50 dark:bg-[#2b2725] dark:border-gray-700 dark:text-white text-sm focus:outline-primary';
-  const labelCls = 'block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1';
+  const inputCls = 'w-full p-2 border border-border rounded-lg bg-white dark:bg-primary-dark dark:border-gray-700 dark:text-white text-sm focus:outline-primary focus:ring-2 focus:ring-primary';
+  const labelCls = 'block text-[10px] font-bold uppercase tracking-wider text-text/50 mb-1';
 
   return (
-    <div className="max-w-4xl mx-auto p-6 space-y-6">
+    <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
       <div className="flex items-center gap-4">
-        <button onClick={() => navigate('/admin/users')} className="text-gray-500 hover:text-primary font-bold transition">← Back</button>
-        <h1 className="text-3xl font-bold dark:text-white">Create New Profile</h1>
+        <button onClick={() => navigate('/admin/users')} className="text-text/50 hover:text-primary font-bold transition">← Back</button>
+        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-primary">Create New Profile</h1>
       </div>
 
-      <div className="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-900 rounded-lg text-sm text-green-800 dark:text-green-300">
+      <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800">
         Admin-created profiles are auto-verified, skip approval, and get a 1-year visibility window. Add photos from the Manage User page afterwards.
       </div>
 
-      <form onSubmit={submit} className="bg-white dark:bg-[#1f1b18] p-6 rounded-xl shadow-card space-y-6">
+      <form onSubmit={submit} className="bg-white p-6 rounded-xl shadow-sm border border-border space-y-6">
         <div>
-          <h3 className="text-lg font-bold dark:text-white mb-4">Account</h3>
+          <h3 className="text-lg font-serif font-bold text-primary mb-4">Account</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><label className={labelCls}>Password *</label><input type="password" name="password" value={form.password} onChange={set} className={inputCls} minLength="8" required /></div>
             <div><label className={labelCls}>Email *</label><input type="email" name="email" value={form.email} onChange={set} className={inputCls} required /></div>
@@ -73,7 +73,7 @@ export default function AdminCreateUser() {
         </div>
 
         <div>
-          <h3 className="text-lg font-bold dark:text-white mb-4">Personal Information</h3>
+          <h3 className="text-lg font-serif font-bold text-primary mb-4">Personal Information</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><label className={labelCls}>First Name *</label><input type="text" name="first_name" value={form.first_name} onChange={set} className={inputCls} required /></div>
             <div><label className={labelCls}>Last Name *</label><input type="text" name="last_name" value={form.last_name} onChange={set} className={inputCls} required /></div>
@@ -90,7 +90,7 @@ export default function AdminCreateUser() {
         </div>
 
         <div>
-          <h3 className="text-lg font-bold dark:text-white mb-4">Physical Attributes</h3>
+          <h3 className="text-lg font-serif font-bold text-primary mb-4">Physical Attributes</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div><label className={labelCls}>Height</label>
               <select name="height" value={form.height} onChange={set} className={inputCls}><option value="">Select Height</option>{generateHeightOptions().map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
@@ -103,7 +103,7 @@ export default function AdminCreateUser() {
         </div>
 
         <div>
-          <h3 className="text-lg font-bold dark:text-white mb-4">Family & Professional</h3>
+          <h3 className="text-lg font-serif font-bold text-primary mb-4">Family & Professional</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><label className={labelCls}>Mother's Name</label><input type="text" name="mother_name" value={form.mother_name} onChange={set} className={inputCls} /></div>
             <div><label className={labelCls}>Father's Name</label><input type="text" name="father_name" value={form.father_name} onChange={set} className={inputCls} /></div>
@@ -122,8 +122,8 @@ export default function AdminCreateUser() {
         </div>
 
         <div className="flex justify-end gap-4 pt-2">
-          <button type="button" onClick={() => navigate('/admin/users')} className="px-6 py-2 border border-gray-300 rounded font-bold hover:bg-gray-100 transition">Cancel</button>
-          <button type="submit" disabled={loading} className="px-6 py-2 bg-primary text-white font-bold rounded hover:bg-primary-600 disabled:opacity-50 transition">{loading ? 'Creating...' : 'Create Profile'}</button>
+          <button type="button" onClick={() => navigate('/admin/users')} className="px-6 py-2 border border-border rounded-lg font-bold hover:bg-cream transition">Cancel</button>
+          <button type="submit" disabled={loading} className="px-6 py-2 bg-primary text-white font-bold rounded-lg hover:bg-primary-dark disabled:opacity-50 transition">{loading ? 'Creating...' : 'Create Profile'}</button>
         </div>
       </form>
     </div>
