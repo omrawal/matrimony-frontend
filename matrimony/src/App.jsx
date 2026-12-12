@@ -15,7 +15,6 @@ import AdminRenewals from './pages/AdminRenewals';
 import AdminCreateUser from './pages/AdminCreateUser';
 import Shortlist from './pages/Shortlist';
 import Home from './pages/Home';
-import AdminLogin from './admin/pages/AdminLogin';
 import AdminRoute from './admin/components/AdminRoute';
 import { AdminLayout } from './admin/components/AdminLayout';
 import AdminVerifications from './pages/AdminVerifications';
@@ -25,6 +24,7 @@ import AdminAnalytics from './pages/AdminAnalytics';
 import AdminSettings from './pages/AdminSettings';
 import AdminAuditLogs from './pages/AdminAuditLogs';
 import AdminGroups from './pages/AdminGroups';
+import ChangePassword from './pages/ChangePassword';
 
 export default function App() {
   return (
@@ -35,15 +35,15 @@ export default function App() {
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
         
+        {/* Forced password change - accessible with token but before role/verification checks */}
+        <Route path="/change-password" element={<ChangePassword />} />
+        
         {/* Protected User Routes */}
         <Route path="/dashboard" element={<ProtectedRoute><Layout><Dashboard /></Layout></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Layout><Profile /></Layout></ProtectedRoute>} />
         <Route path="/shortlist" element={<ProtectedRoute><Layout><Shortlist /></Layout></ProtectedRoute>} />
         <Route path="/member/:id" element={<ProtectedRoute><Layout><MemberProfile/></Layout></ProtectedRoute>} />
         <Route path="/verify-account" element={<ProtectedRoute><Layout><VerifyAccount /></Layout></ProtectedRoute>} />
-        
-        {/* Admin Login (Public) */}
-        <Route path="/admin/login" element={<PublicRoute><AdminLogin /></PublicRoute>} />
         
         {/* Protected Admin Routes with AdminLayout */}
         <Route element={<AdminRoute><AdminLayout /></AdminRoute>}>

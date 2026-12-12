@@ -10,6 +10,12 @@ export default function AdminGroups() {
   const [formData, setFormData] = useState({ name: '', description: '', permissions: [] });
   const [availablePermissions, setAvailablePermissions] = useState([]);
   const [saving, setSaving] = useState(false);
+  
+  // Staff user creation state
+  const [showStaffModal, setShowStaffModal] = useState(false);
+  const [staffForm, setStaffForm] = useState({ first_name: '', last_name: '', department: '' });
+  const [staffSaving, setStaffSaving] = useState(false);
+  const [staffResult, setStaffResult] = useState(null); // { temp_password, user }
 
   useEffect(() => {
     if (isAdmin) {
@@ -54,6 +60,52 @@ export default function AdminGroups() {
   const handleCreate = () => {
     setEditingGroup(null);
     setFormData({ name: '', description: '', permissions: [] });
+  };
+
+  const handleCreateStaff = () => {
+    setStaffForm({ first_name: '', last_name: '', department: '' });
+    setStaffResult(null);
+    setShowStaffModal(true);
+  };
+
+  const handleStaffSubmit = async (e) => {
+    e.preventDefault();
+    setStaffSaving(true);
+    try {
+      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/admin/create-staff/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Token ${token}`
+        },
+        body: JSON.stringify(staffForm)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setStaffResult(data);
+        fetchGroups(); // refresh groups to show new user in Viewers group
+      } else {
+        alert(data.error || 'Failed to create staff user');
+      }
+    } catch (err) {
+      console.error('Error creating staff user:', err);
+      alert('Failed to create staff user');
+    } finally {
+      setStaffSaving(false);
+    }
+  };
+
+  const copyTempPassword = () => {
+    if (staffResult?.temp_password) {
+      navigator.clipboard.writeText(staffResult.temp_password);
+      alert('Temporary password copied to clipboard!');
+    }
+  };
+
+  const closeStaffModal = () => {
+    setShowStaffModal(false);
+    setStaffResult(null);
   };
 
   const handleEdit = (group) => {
@@ -152,12 +204,20 @@ export default function AdminGroups() {
     <div className="w-full min-w-0">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-serif font-bold text-primary">Groups & Permissions</h1>
-          <button
-            onClick={handleCreate}
-            className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-dark transition-colors"
-          >
-            Create Group
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={handleCreateStaff}
+              className="bg-gold text-primary font-semibold px-4 py-2 rounded-lg shadow-sm hover:bg-primary hover:text-white transition-colors"
+            >
+              + Create Staff User
+            </button>
+            <button
+              onClick={handleCreate}
+              className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-dark transition-colors"
+            >
+              Create Group
+            </button>
+          </div>
         </div>
 
         {editingGroup !== null || formData.name ? (
@@ -254,7 +314,7 @@ export default function AdminGroups() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleEdit(group)}
-                    className="flex-1 bg-gold-600 text-white py-1 rounded text-sm hover:bg-gold-700 transition-colors"
+                    className="flex-1 bg-gold text-primary font-semibold py-1 rounded text-sm hover:bg-primary hover:text-white transition-colors"
                   >
                     Edit
                   </button>
@@ -273,6 +333,115 @@ export default function AdminGroups() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Staff User Creation Modal */}
+        {showStaffModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+              <h2 className="text-xl font-serif font-bold text-primary mb-4">
+                {staffResult ? 'Staff User Created' : 'Create Staff User'}
+              </h2>
+              
+              {staffResult ? (
+                <div className="space-y-4">
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <p className="text-green-800 font-medium">Staff user created successfully!</p>
+                    <p className="text-sm text-green-700 mt-1">
+                      Username: {staffResult.user.username} ({staffResult.user.email || 'No email provided'})
+                    </p>
+                    <p className="text-sm text-green-700">
+                      Employee ID: {staffResult.user.employee_id}
+                    </p>
+                    <p className="text-sm text-green-700">
+                      Assigned to: {staffResult.user.groups?.join(', ') || 'Viewers'}
+                    </p>
+                  </div>
+                  
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                    <p className="text-amber-800 font-medium mb-2">Temporary Password (show once):</p>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={staffResult.temp_password}
+                        readOnly
+                        className="flex-1 font-mono text-sm bg-white border border-amber-300 rounded px-3 py-2"
+                      />
+                      <button
+                        onClick={copyTempPassword}
+                        className="bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700 transition-colors whitespace-nowrap"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                    <p className="text-xs text-amber-700 mt-2">
+                      Share this password securely. The user must change it on first login.
+                    </p>
+                  </div>
+                  
+                  <button
+                    onClick={closeStaffModal}
+                    className="w-full bg-primary text-white py-2 rounded-lg hover:bg-primary-dark transition-colors"
+                  >
+                    Done
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleStaffSubmit} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-text/70 mb-1">First Name *</label>
+                      <input
+                        type="text"
+                        name="first_name"
+                        value={staffForm.first_name}
+                        onChange={(e) => setStaffForm({...staffForm, first_name: e.target.value})}
+                        className="w-full p-2 border border-border rounded-lg"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-text/70 mb-1">Last Name *</label>
+                      <input
+                        type="text"
+                        name="last_name"
+                        value={staffForm.last_name}
+                        onChange={(e) => setStaffForm({...staffForm, last_name: e.target.value})}
+                        className="w-full p-2 border border-border rounded-lg"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-text/70 mb-1">Department</label>
+                    <input
+                      type="text"
+                      name="department"
+                      value={staffForm.department}
+                      onChange={(e) => setStaffForm({...staffForm, department: e.target.value})}
+                      className="w-full p-2 border border-border rounded-lg"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={closeStaffModal}
+                      className="flex-1 border border-border text-text py-2 rounded-lg hover:bg-cream transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={staffSaving}
+                      className="flex-1 bg-primary text-white py-2 rounded-lg hover:bg-primary-dark transition-colors disabled:opacity-50"
+                    >
+                      {staffSaving ? 'Creating...' : 'Create Staff User'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
           </div>
         )}
       </div>

@@ -120,6 +120,8 @@ export function useAdminAuth() {
       }
     }
     localStorage.removeItem('admin_token');
+    localStorage.removeItem('token');
+    localStorage.removeItem('user_id');
     setIsAdmin(false);
     setAdminUser(null);
   }, []);

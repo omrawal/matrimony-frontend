@@ -12,11 +12,36 @@ export default function Login() {
     e.preventDefault();
     try {
       const loginRes = await axios.post(`${API_URL}/login/`, { username, password });
-      localStorage.setItem('token', loginRes.data.token);
+      const token = loginRes.data.token;
+      localStorage.setItem('token', token);
       localStorage.setItem('user_id', loginRes.data.user_id);
+
       const userRes = await axios.get(`${API_URL}/me/`, {
-        headers: { Authorization: `Token ${loginRes.data.token}` }
+        headers: { Authorization: `Token ${token}` }
       });
+
+      // If user must change password (first login after admin reset), force them to change-password page
+      if (userRes.data.must_change_password) {
+        navigate('/change-password');
+        return;
+      }
+
+      // Admin users always go to the admin panel; verification status is
+      // irrelevant for them. The admin_token fetch is best-effort (the token
+      // itself already authorizes the admin panel via /admin/auth/me/).
+      if (userRes.data.is_admin_user) {
+        try {
+          const adminRes = await axios.post(`${API_URL}/admin/auth/login/`, {
+            email: userRes.data.email,
+            password,
+          });
+          localStorage.setItem('admin_token', adminRes.data.token);
+        } catch (adminErr) {
+          console.warn('Admin token exchange failed; falling back to main token.', adminErr);
+        }
+        navigate('/admin');
+        return;
+      }
 
       // Redirect based on verification status
       if (userRes.data.is_verified) {

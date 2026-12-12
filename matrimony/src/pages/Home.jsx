@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { API_URL } from '../utils/api';
 import { Link } from 'react-router-dom';
 
 export default function Home() {
+  const [communities, setCommunities] = useState([]);
+  const [stats, setStats] = useState({});
+  const [successStories, setSuccessStories] = useState([]);
   const [searchForm, setSearchForm] = useState({
     gender: '',
     ageFrom: '',
@@ -9,17 +13,43 @@ export default function Home() {
     community: '',
     city: '',
   });
+  const [loading, setLoading] = useState(true);
 
-  const communities = [
-    { name: 'Brahmin - Iyer', count: 1247 },
-    { name: 'Brahmin - Iyengar', count: 892 },
-    { name: 'Brahmin - Madhwa', count: 567 },
-    { name: 'Brahmin - Smartha', count: 445 },
-    { name: 'Vaishnav - Pushtimarg', count: 334 },
-    { name: 'Vaishnav - Ramanuja', count: 289 },
-    { name: 'Brahmin - Niyogi', count: 234 },
-    { name: 'Brahmin - Havyaka', count: 187 },
-  ];
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      // Fetch communities (public endpoint)
+      const commRes = await fetch(`${API_URL}/communities/`);
+      if (commRes.ok) {
+        const data = await commRes.json();
+        setCommunities(data);
+      }
+      
+      // Fetch stats (public endpoint)
+      const statsRes = await fetch(`${API_URL}/stats/`);
+      if (statsRes.ok) {
+        const data = await statsRes.json();
+        setStats(data);
+      }
+      
+      // Fetch success stories (public endpoint)
+      const storiesRes = await fetch(`${API_URL}/success-stories/`);
+      if (storiesRes.ok) {
+        const data = await storiesRes.json();
+        setSuccessStories(data);
+      }
+    } catch (err) {
+      console.error('Error fetching home data:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Use API data if available, fallback to empty arrays
+  const communitiesData = communities.length > 0 ? communities : [];
 
   const features = [
     {
@@ -54,45 +84,22 @@ export default function Home() {
     },
   ];
 
-  const successStories = [
-    {
-      couple: 'Priya & Rahul',
-      community: 'Iyer Brahmin',
-      location: 'Chennai',
-      image: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=400&h=400&fit=crop',
-      story: 'Found each other through BSS Matrimony after 6 months. Our families connected instantly over shared values.',
-    },
-    {
-      couple: 'Anjali & Vikram',
-      community: 'Iyengar Brahmin',
-      location: 'Bangalore',
-      image: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=400&h=400&fit=crop',
-      story: 'Traditional arranged marriage made modern. BSS helped us find compatibility beyond horoscopes.',
-    },
-    {
-      couple: 'Meera & Arjun',
-      community: 'Vaishnav - Pushtimarg',
-      location: 'Mumbai',
-      image: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=400&h=400&fit=crop',
-      story: 'As Vaishnavs, we appreciated the community-specific filters. Married within a year of joining.',
-    },
-  ];
-
-  const stats = [
-    { number: '51+', label: 'Years of Service' },
-    { number: '25,000+', label: 'Successful Matches' },
-    { number: '15,000+', label: 'Active Profiles' },
-    { number: '500+', label: 'Communities Served' },
-  ];
-
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     const params = new URLSearchParams();
     Object.entries(searchForm).forEach(([key, value]) => {
       if (value) params.append(key, value);
     });
-    window.location.href = `/search?${params.toString()}`;
+    window.location.href = `/dashboard?${params.toString()}`;
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-cream flex items-center justify-center">
+        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-16 lg:space-y-20">
@@ -121,7 +128,7 @@ export default function Home() {
                 Register Free
               </Link>
               <Link
-                to="/search"
+                to="/dashboard"
                 className="w-full sm:w-auto px-8 py-4 rounded-lg border-2 border-primary text-primary font-semibold text-lg hover:bg-primary/5 transition-all"
               >
                 Search Profiles
@@ -135,12 +142,22 @@ export default function Home() {
       <section className="py-12 bg-primary text-white">
         <div className="container">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
-            {stats.map((stat, index) => (
-              <div key={index} className="text-center border-r border-primary-light last:border-0">
-                <div className="text-3xl lg:text-4xl font-serif font-bold mb-2">{stat.number}</div>
-                <div className="text-primary-light text-sm lg:text-base">{stat.label}</div>
-              </div>
-            ))}
+            <div className="text-center border-r border-primary-light">
+              <div className="text-3xl lg:text-4xl font-serif font-bold mb-2">{stats.total_profiles || 0}</div>
+              <div className="text-primary-light text-sm lg:text-base">Verified Profiles</div>
+            </div>
+            <div className="text-center border-r border-primary-light">
+              <div className="text-3xl lg:text-4xl font-serif font-bold mb-2">{stats.male_profiles || 0}</div>
+              <div className="text-primary-light text-sm lg:text-base">Grooms</div>
+            </div>
+            <div className="text-center border-r border-primary-light">
+              <div className="text-3xl lg:text-4xl font-serif font-bold mb-2">{stats.female_profiles || 0}</div>
+              <div className="text-primary-light text-sm lg:text-base">Brides</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl lg:text-4xl font-serif font-bold mb-2">{stats.years_of_service || 51}</div>
+              <div className="text-primary-light text-sm lg:text-base">Years of Service</div>
+            </div>
           </div>
         </div>
       </section>
@@ -154,7 +171,7 @@ export default function Home() {
                 Find Your Perfect Match
               </h2>
               <p className="text-text/70">
-                Search through thousands of verified profiles from Brahmin & Vaishnav communities
+                Search through verified profiles from Brahmin & Vaishnav communities
               </p>
             </div>
             <form onSubmit={handleSearchSubmit} className="bg-white rounded-2xl shadow-xl p-6 lg:p-8 border border-border">
@@ -217,14 +234,11 @@ export default function Home() {
                     className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                   >
                     <option value="">All Communities</option>
-                    <option value="iyer">Brahmin - Iyer</option>
-                    <option value="iyengar">Brahmin - Iyengar</option>
-                    <option value="madhwa">Brahmin - Madhwa</option>
-                    <option value="smartha">Brahmin - Smartha</option>
-                    <option value="niyogi">Brahmin - Niyogi</option>
-                    <option value="havyaka">Brahmin - Havyaka</option>
-                    <option value="pushtimarg">Vaishnav - Pushtimarg</option>
-                    <option value="ramanuja">Vaishnav - Ramanuja</option>
+                    {communities.map((comm, i) => (
+                      <option key={i} value={comm.name.toLowerCase().replace(/\s+/g, '-')}>
+                        {comm.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>
@@ -249,7 +263,7 @@ export default function Home() {
                   Search Now
                 </button>
                 <Link
-                  to="/search"
+                  to="/dashboard"
                   className="w-full sm:w-auto px-8 py-4 rounded-lg border-2 border-primary text-primary font-semibold text-lg hover:bg-primary/5 transition-all text-center"
                 >
                   Advanced Search
@@ -298,10 +312,10 @@ export default function Home() {
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-            {communities.map((community, index) => (
+            {communitiesData.map((community, index) => (
               <Link
                 key={index}
-                to={`/search?community=${community.name.toLowerCase().replace(/\s+/g, '-')}`}
+                to={`/dashboard?community=${community.name.toLowerCase().replace(/\s+/g, '-')}`}
                 className="bg-white rounded-xl p-6 shadow-sm border border-border hover:shadow-lg hover:border-primary/50 transition-all group"
               >
                 <div className="flex items-center justify-between mb-2">
@@ -316,7 +330,7 @@ export default function Home() {
           </div>
           <div className="text-center mt-10">
             <Link
-              to="/communities"
+              to="/dashboard"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border-2 border-primary text-primary font-semibold hover:bg-primary/5 transition-all"
             >
               View All Communities →
@@ -325,7 +339,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Success Stories Section */}
+      {/* Success Stories Section (only shown when there are real stories) */}
+      {successStories.length > 0 && (
       <section className="py-16 lg:py-20 bg-cream">
         <div className="container">
           <div className="text-center mb-16">
@@ -361,6 +376,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* CTA Section */}
       <section className="py-16 lg:py-20 relative overflow-hidden">
@@ -371,7 +387,7 @@ export default function Home() {
             Begin Your Journey Today
           </h2>
           <p className="text-primary-light text-lg lg:text-xl mb-10 max-w-2xl mx-auto leading-relaxed">
-            Join thousands of families who trust Brahman Seva Samaj for finding their life partners.
+            Join Brahman Seva Samaj, trusted for 51 years, for finding your life partner.
             Registration is free and takes just a few minutes.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -381,12 +397,12 @@ export default function Home() {
             >
               Register Free Now
             </Link>
-            <Link
-              to="/contact"
-              className="w-full sm:w-auto px-10 py-4 rounded-lg border-2 border-white text-white font-semibold text-lg hover:bg-white/10 transition-all"
+            <a
+              href="mailto:bsskandivali@gmail.com"
+              className="w-full sm:w-auto px-10 py-4 rounded-lg border-2 border-white text-white font-semibold text-lg hover:bg-white/10 transition-all text-center"
             >
               Contact Us
-            </Link>
+            </a>
           </div>
           <p className="mt-8 text-primary-light text-sm">
             🕉️ Serving the community since 1974 • 51st Year of Sacred Service 🕉️

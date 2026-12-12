@@ -37,7 +37,7 @@ export default function AdminRoute({ children }) {
     </div>
   );
   
-  if (!adminUser) return <Navigate to="/admin/login" state={{ from: location }} replace />;
+  if (!adminUser) return <Navigate to="/login" state={{ from: location }} replace />;
 
   return children;
 }

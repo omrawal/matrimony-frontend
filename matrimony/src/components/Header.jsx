@@ -6,15 +6,6 @@ export default function Header() {
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   const toggleMobileMenu = () => setMobileMenuOpen(!mobileMenuOpen);
 
@@ -25,11 +16,9 @@ export default function Header() {
   };
 
   return (
-    <header className={`sticky top-0 z-50 transition-all duration-300 ${
-      scrolled ? 'shadow-lg shadow-primary/10 bg-cream/95 backdrop-blur-sm' : 'bg-cream border-b border-border'
-    }`}>
-      {/* Top Bar - Desktop Only */}
-      <div className="hidden lg:block bg-primary text-gold-light py-2 px-4">
+    <header className="sticky top-0 z-50 border-b border-border bg-cream/95 backdrop-blur-sm transition-all duration-300">
+      {/* Top Bar - Desktop Only - matches template-2-traditional-elegant.html */}
+      <div className="hidden lg:block bg-primary py-2 px-4">
         <div className="container flex items-center justify-between text-sm">
           <div className="flex items-center gap-6">
             <span className="flex items-center gap-1">
@@ -58,28 +47,28 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Main Navigation */}
-      <nav className="relative" style={{ boxShadow: scrolled ? '0 1px 3px rgba(124, 45, 18, 0.05)' : '0 1px 3px rgba(124, 45, 18, 0.05)' }}>
+      {/* Main Navigation - matches template-2-traditional-elegant.html design */}
+      <nav className="relative">
         <div className="container">
           <div className="flex items-center justify-between h-18 lg:h-20">
-            {/* Logo */}
+            {/* Logo - gold gradient circle with B symbol */}
             <Link to={isAdminRoute ? "/admin" : "/dashboard"} className="flex items-center gap-3 flex-shrink-0">
               <div className="w-12 h-12 lg:w-14 lg:h-14 gold-gradient rounded-2xl flex items-center justify-center shadow-lg">
                 <svg className="w-7 h-7 lg:w-8 lg:h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                 </svg>
               </div>
-              <div className="hidden sm:block">
+              <div>
                 <span className="font-serif text-xl lg:text-2xl font-semibold text-primary">Brahman Seva Samaj</span>
                 <p className="text-gold text-xs tracking-widest uppercase font-medium">51st Year • Since 1974</p>
               </div>
             </Link>
 
-            {/* Desktop Navigation */}
+            {/* Desktop Navigation - merged Matches and Browse with preference filtering */}
             <div className="hidden lg:flex items-center gap-10">
               {isAdminRoute ? (
                 <>
-                  <Link to="/admin" className="text-text hover:text-primary transition-colors font-medium text-sm relative group">
+                  <Link to="/admin/verifications" className="text-text hover:text-primary transition-colors font-medium text-sm relative group">
                     Verifications
                     <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gold scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></span>
                   </Link>
@@ -98,6 +87,7 @@ export default function Header() {
                 </>
               ) : (
                 <>
+                  {/* Unified Matches/Browse page - suggested matches at top, filter updates results */}
                   <Link to="/dashboard" className="text-text hover:text-primary transition-colors font-medium text-sm relative group">
                     Matches
                     <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gold scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></span>
@@ -114,7 +104,7 @@ export default function Header() {
               )}
             </div>
 
-            {/* Actions */}
+            {/* Actions - right side */}
             <div className="flex items-center gap-3">
               <ThemeToggle />
               <button
@@ -149,7 +139,7 @@ export default function Header() {
             <div className="flex flex-col gap-2">
               {isAdminRoute ? (
                 <>
-                  <Link to="/admin" className="px-4 py-3 text-text hover:bg-primary-light rounded-lg transition-colors" onClick={() => setMobileMenuOpen(false)}>Verifications</Link>
+                  <Link to="/admin/verifications" className="px-4 py-3 text-text hover:bg-primary-light rounded-lg transition-colors" onClick={() => setMobileMenuOpen(false)}>Verifications</Link>
                   <Link to="/admin/users" className="px-4 py-3 text-text hover:bg-primary-light rounded-lg transition-colors" onClick={() => setMobileMenuOpen(false)}>Manage Users</Link>
                   <Link to="/admin/renewals" className="px-4 py-3 text-text hover:bg-primary-light rounded-lg transition-colors" onClick={() => setMobileMenuOpen(false)}>Renewals</Link>
                   <Link to="/admin/create-user" className="px-4 py-3 text-text hover:bg-primary-light rounded-lg transition-colors" onClick={() => setMobileMenuOpen(false)}>Create Profile</Link>

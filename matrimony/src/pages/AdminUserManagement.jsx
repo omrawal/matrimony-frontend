@@ -14,6 +14,11 @@ export default function AdminUserManagement() {
   const [isUploading, setIsUploading] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  
+  // Password reset state
+  const [resetPasswordUser, setResetPasswordUser] = useState(null);
+  const [resetResult, setResetResult] = useState(null);
+  const [resetting, setResetting] = useState(false);
 
   const fetchUsers = async () => {
     const token = localStorage.getItem('token');
@@ -147,6 +152,40 @@ export default function AdminUserManagement() {
     } catch (err) {
       alert("Action failed.");
     }
+  };
+
+  // Password reset functions
+  const handleResetPassword = (user) => {
+    setResetPasswordUser(user);
+    setResetResult(null);
+  };
+
+  const handleResetSubmit = async () => {
+    if (!resetPasswordUser) return;
+    setResetting(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.post(`${API_URL}/admin/reset-user-password/${resetPasswordUser.id}/`, {}, {
+        headers: { Authorization: `Token ${token}` }
+      });
+      setResetResult(res.data);
+    } catch (err) {
+      alert(err.response?.data?.error || 'Failed to reset password');
+    } finally {
+      setResetting(false);
+    }
+  };
+
+  const copyResetPassword = () => {
+    if (resetResult?.temp_password) {
+      navigator.clipboard.writeText(resetResult.temp_password);
+      alert('Temporary password copied to clipboard!');
+    }
+  };
+
+  const closeResetModal = () => {
+    setResetPasswordUser(null);
+    setResetResult(null);
   };
 
   if (loading) return <div className="p-10 text-center text-text/60">Loading...</div>;
@@ -342,7 +381,13 @@ export default function AdminUserManagement() {
                     })()}
                   </dd>
                 </div>
-                <div className="flex items-end">
+                <div className="flex flex-col gap-2">
+                  <button
+                    onClick={() => handleResetPassword(user)}
+                    className="min-h-11 w-full rounded-lg bg-amber-600 text-white text-sm font-bold transition hover:bg-amber-700"
+                  >
+                    Reset Password
+                  </button>
                   <button
                     onClick={() => openEditor(user)}
                     className="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-sm font-bold transition hover:bg-cream"
@@ -407,12 +452,20 @@ export default function AdminUserManagement() {
                     )}
                   </td>
                   <td className="p-4 text-right">
-                    <button
-                      onClick={() => openEditor(user)}
-                      className="px-4 py-2 border border-border text-sm font-bold rounded-lg hover:bg-cream transition"
-                    >
-                      Manage User
-                    </button>
+                    <div className="flex gap-2 justify-end">
+                      <button
+                        onClick={() => handleResetPassword(user)}
+                        className="px-4 py-2 bg-amber-600 text-white text-sm font-bold rounded-lg hover:bg-amber-700 transition"
+                      >
+                        Reset Password
+                      </button>
+                      <button
+                        onClick={() => openEditor(user)}
+                        className="px-4 py-2 border border-border text-sm font-bold rounded-lg hover:bg-cream transition"
+                      >
+                        Manage User
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
@@ -421,6 +474,80 @@ export default function AdminUserManagement() {
         </table>
       </div>
     </div>
-    </div>
+
+    {/* Password Reset Modal */}
+    {resetPasswordUser && (
+      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="bg-white rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+          <h2 className="text-xl font-serif font-bold text-primary mb-4">
+            {resetResult ? 'Password Reset Successful' : 'Reset Password'}
+          </h2>
+          
+          {resetResult ? (
+            <div className="space-y-4">
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                <p className="text-green-800 font-medium">Password reset successfully!</p>
+                <p className="text-sm text-green-700 mt-1">
+                  User: {resetResult.user.first_name} {resetResult.user.last_name} ({resetResult.user.username})
+                </p>
+              </div>
+              
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                <p className="text-amber-800 font-medium mb-2">Temporary Password (show once):</p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={resetResult.temp_password}
+                    readOnly
+                    className="flex-1 font-mono text-sm bg-white border border-amber-300 rounded px-3 py-2"
+                  />
+                  <button
+                    onClick={copyResetPassword}
+                    className="bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700 transition-colors whitespace-nowrap"
+                  >
+                    Copy
+                  </button>
+                </div>
+                <p className="text-xs text-amber-700 mt-2">
+                  Share this password securely. The user must change it on next login.
+                </p>
+              </div>
+              
+              <button
+                onClick={closeResetModal}
+                className="w-full bg-primary text-white py-2 rounded-lg hover:bg-primary-dark transition-colors"
+              >
+                Done
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-text/70">
+                Are you sure you want to reset the password for <strong>{resetPasswordUser.full_name}</strong> ({resetPasswordUser.username})?
+              </p>
+              <p className="text-sm text-amber-700">
+                A temporary password will be generated. The user must change it on next login.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={closeResetModal}
+                  className="flex-1 border border-border text-text py-2 rounded-lg hover:bg-cream transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleResetSubmit}
+                  disabled={resetting}
+                  className="flex-1 bg-amber-600 text-white py-2 rounded-lg hover:bg-amber-700 transition-colors disabled:opacity-50"
+                >
+                  {resetting ? 'Resetting...' : 'Reset Password'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+  </div>
   );
 }

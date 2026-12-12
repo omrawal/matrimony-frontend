@@ -62,7 +62,7 @@ export function AdminRoute({
 
   useEffect(() => {
     if (!authLoading && !isAdmin) {
-      navigate('/admin/login', { state: { from: location }, replace: true });
+      navigate('/login', { state: { from: location }, replace: true });
     }
   }, [isAdmin, authLoading, navigate, location]);
 

@@ -15,6 +15,17 @@ export default function Dashboard() {
 
   const [activeTab, setActiveTab] = useState('matches');
   const [showPreferences, setShowPreferences] = useState(false);
+  // Live quick-filters applied on top of the suggested matches list.
+  // Suggested matches (default sort) stay pinned at the top; changing any
+  // filter re-ranks the results so it behaves as a single unified
+  // "matches + browse" page rather than two separate destinations.
+  const [quickFilters, setQuickFilters] = useState({
+    community: '',
+    city: '',
+    education: '',
+    ageFrom: '',
+    ageTo: '',
+  });
   const [preferences, setPreferences] = useState({
     ageFrom: 22,
     ageTo: 35,
@@ -91,9 +102,61 @@ export default function Dashboard() {
     </div>
   );
 
-  const handleExpressInterest = (userId) => {
-    // TODO: Implement API call to express interest
-    alert(`Interest expressed to user ${userId}! This would call the API to send interest.`);
+  const handleExpressInterest = async (userId) => {
+    const token = localStorage.getItem('token');
+    try {
+      const res = await axios.post(
+        `${API_URL}/users/${userId}/shortlist/`,
+        {},
+        { headers: { Authorization: `Token ${token}` } }
+      );
+      if (res.data.status === 'added') {
+        alert('Interest expressed successfully!');
+      } else {
+        alert('Interest withdrawn.');
+      }
+      // Refresh shortlisted / interests-sent lists
+      const shortlistedRes = await axios.get(`${API_URL}/me/shortlists/`, {
+        headers: { Authorization: `Token ${token}` }
+      });
+      setShortlisted(shortlistedRes.data);
+      setInterestsSent(shortlistedRes.data);
+    } catch (err) {
+      console.error('Failed to express interest', err);
+      alert('Could not express interest. Please try again.');
+    }
+  };
+
+  const handleQuickFilterChange = (key, value) => {
+    setQuickFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  // Suggested matches are shown by default. When any quick-filter is active,
+  // the list is narrowed accordingly — the pinned "top" suggestions that still
+  // match are kept, the rest are re-ranked below.
+  const filteredMatches = matches.filter((match) => {
+    if (quickFilters.community && !match.cast?.toLowerCase().includes(quickFilters.community.toLowerCase())) {
+      return false;
+    }
+    if (quickFilters.city && !match.location?.toLowerCase().includes(quickFilters.city.toLowerCase())) {
+      return false;
+    }
+    if (quickFilters.education && !match.education?.toLowerCase().includes(quickFilters.education.toLowerCase())) {
+      return false;
+    }
+    if (quickFilters.ageFrom && match.age && match.age < Number(quickFilters.ageFrom)) {
+      return false;
+    }
+    if (quickFilters.ageTo && match.age && match.age > Number(quickFilters.ageTo)) {
+      return false;
+    }
+    return true;
+  });
+
+  const hasActiveQuickFilters = Object.values(quickFilters).some((v) => v !== '');
+
+  const clearQuickFilters = () => {
+    setQuickFilters({ community: '', city: '', education: '', ageFrom: '', ageTo: '' });
   };
 
   const handlePreferenceChange = (key, value) => {
@@ -181,14 +244,77 @@ export default function Dashboard() {
             {/* Tab Content */}
             <div className="p-4 lg:p-6">
               {activeTab === 'matches' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {matches.length === 0 ? (
+                <div className="space-y-4">
+                  {/* Suggested matches header */}
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-serif font-bold text-primary">
+                      {hasActiveQuickFilters ? 'Filtered Results' : 'Suggested Matches'}
+                    </h3>
+                    <span className="text-text/60 text-sm">{filteredMatches.length} profile{filteredMatches.length !== 1 ? 's' : ''}</span>
+                  </div>
+
+                  {/* Live quick-filter bar — updates the matches list in place.
+                      Suggested matches stay pinned at the top; changing a filter
+                      re-ranks rather than jumping to a separate browse page. */}
+                  <div className="flex flex-wrap gap-3 p-3 bg-cream rounded-xl border border-border">
+                    <select
+                      value={quickFilters.community}
+                      onChange={(e) => handleQuickFilterChange('community', e.target.value)}
+                      className="px-3 py-2 rounded-lg border border-border bg-white text-sm focus:ring-2 focus:ring-primary focus:border-transparent"
+                    >
+                      <option value="">All Communities</option>
+                      {communities.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                    <input
+                      type="text"
+                      placeholder="City"
+                      value={quickFilters.city}
+                      onChange={(e) => handleQuickFilterChange('city', e.target.value)}
+                      className="px-3 py-2 rounded-lg border border-border bg-white text-sm focus:ring-2 focus:ring-primary focus:border-transparent"
+                    />
+                    <select
+                      value={quickFilters.education}
+                      onChange={(e) => handleQuickFilterChange('education', e.target.value)}
+                      className="px-3 py-2 rounded-lg border border-border bg-white text-sm focus:ring-2 focus:ring-primary focus:border-transparent"
+                    >
+                      <option value="">All Education</option>
+                      {educationOptions.map((ed) => <option key={ed} value={ed}>{ed}</option>)}
+                    </select>
+                    <input
+                      type="number"
+                      placeholder="Min Age"
+                      min="18"
+                      value={quickFilters.ageFrom}
+                      onChange={(e) => handleQuickFilterChange('ageFrom', e.target.value)}
+                      className="w-20 px-3 py-2 rounded-lg border border-border bg-white text-sm focus:ring-2 focus:ring-primary focus:border-transparent"
+                    />
+                    <input
+                      type="number"
+                      placeholder="Max Age"
+                      min="18"
+                      value={quickFilters.ageTo}
+                      onChange={(e) => handleQuickFilterChange('ageTo', e.target.value)}
+                      className="w-20 px-3 py-2 rounded-lg border border-border bg-white text-sm focus:ring-2 focus:ring-primary focus:border-transparent"
+                    />
+                    {hasActiveQuickFilters && (
+                      <button
+                        onClick={clearQuickFilters}
+                        className="px-3 py-2 rounded-lg text-sm font-medium border-2 border-red-200 text-red-600 hover:bg-red-50 transition-all"
+                      >
+                        ✕ Clear
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Results grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {filteredMatches.length === 0 ? (
                     <div className="col-span-2 text-center py-12 text-text/60">
-                      <p className="text-lg font-medium">No matches found</p>
-                      <p className="text-sm mt-1">Update your preferences to see more matches</p>
+                      <p className="text-lg font-medium">{matches.length === 0 ? 'No matches found' : 'No matches for your filters'}</p>
+                      <p className="text-sm mt-1">{matches.length === 0 ? 'Update your preferences to see more matches' : 'Try clearing or adjusting your filters'}</p>
                     </div>
                   ) : (
-                    matches.map((match) => (
+                    filteredMatches.map((match) => (
                       <div
                         key={match.id}
                         className="bg-cream rounded-xl p-4 border border-border hover:shadow-lg transition-all relative group"
@@ -225,6 +351,7 @@ export default function Dashboard() {
                       </div>
                     ))
                   )}
+                  </div>
                 </div>
               )}
 

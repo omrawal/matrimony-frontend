@@ -52,35 +52,30 @@ export default function Footer() {
             <ul className="space-y-3">
               <li><Link to="/dashboard" className="text-white/70 hover:text-gold transition-colors">Browse Matches</Link></li>
               <li><Link to="/shortlist" className="text-white/70 hover:text-gold transition-colors">My Shortlist</Link></li>
-              <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Success Stories</Link></li>
-              <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Astrology Matching</Link></li>
-              <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Community Pages</Link></li>
-              <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Blog & Advice</Link></li>
+              <li><Link to="/register" className="text-white/70 hover:text-gold transition-colors">Register</Link></li>
+              <li><Link to="/login" className="text-white/70 hover:text-gold transition-colors">Login</Link></li>
+              <li><Link to="/profile" className="text-white/70 hover:text-gold transition-colors">My Profile</Link></li>
             </ul>
           </div>
           
           <div>
-            <h4 className="font-semibold text-gold mb-5 tracking-wider uppercase text-sm">Support</h4>
+            <h4 className="font-semibold text-gold mb-5 tracking-wider uppercase text-sm">Contact & Support</h4>
             <ul className="space-y-3">
+              <li>
+                <a href="mailto:bsskandivali@gmail.com" className="text-white/70 hover:text-gold transition-colors">
+                  bsskandivali@gmail.com
+                </a>
+              </li>
               <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Help Center</Link></li>
-              <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Contact Us</Link></li>
               <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Privacy Policy</Link></li>
               <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Terms of Service</Link></li>
-              <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Refund Policy</Link></li>
-              <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Verified Badges</Link></li>
             </ul>
           </div>
         </div>
         
         <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-white/40 text-sm">© 2024 Brahman Seva Samaj. All rights reserved. 51 Years of Sacred Service.</p>
-          <div className="flex items-center gap-6 text-white/40 text-sm">
-            <span>ISO 27001 Certified</span>
-            <span>•</span>
-            <span>SSL Secured</span>
-            <span>•</span>
-            <span>GDPR Compliant</span>
-          </div>
+          <p className="text-white/40 text-sm">Brahmin &amp; Vaishnav Matrimony • Serving since 1974</p>
         </div>
       </div>
     </footer>
