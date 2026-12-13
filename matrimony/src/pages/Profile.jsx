@@ -28,6 +28,7 @@ export default function Profile() {
     body_type: '',
     marital_status: 'never_married',
     manglik: 'any',
+    shani: 'any',
     diet: 'vegetarian',
     mother_tongue: '',
     father_name: '',
@@ -38,9 +39,6 @@ export default function Profile() {
     family_type: '',
     family_values: '',
     family_location: '',
-    gotra: '',
-    nakshatra: '',
-    rashi: '',
     time_of_birth: '',
     place_of_birth: '',
   });
@@ -68,6 +66,7 @@ export default function Profile() {
         body_type: res.data.body_type || '',
         marital_status: res.data.marital_status || 'never_married',
         manglik: res.data.manglik || 'any',
+        shani: res.data.shani || 'any',
         diet: res.data.diet || 'vegetarian',
         mother_tongue: res.data.mother_tongue || '',
         father_name: res.data.father_name || '',
@@ -78,9 +77,6 @@ export default function Profile() {
         family_type: res.data.family_type || '',
         family_values: res.data.family_values || '',
         family_location: res.data.family_location || '',
-        gotra: res.data.gotra || '',
-        nakshatra: res.data.nakshatra || '',
-        rashi: res.data.rashi || '',
         time_of_birth: res.data.time_of_birth || '',
         place_of_birth: res.data.place_of_birth || '',
       });
@@ -180,12 +176,12 @@ export default function Profile() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-3xl font-serif font-bold text-primary">Manage My Profile</h1>
         <div className="flex items-center gap-3">
-          <span className="px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium">
+          {/* <span className="px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium">
             {user?.membership_status === 'premium' ? '💎 Premium' : 'Free Member'}
           </span>
           <span className="px-3 py-1.5 rounded-full bg-gold/20 text-gold-dark text-sm font-medium">
             {user?.profile_completion || 0}% Complete
-          </span>
+          </span> */}
         </div>
       </div>
 
@@ -341,10 +337,10 @@ export default function Profile() {
                     className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
                   >
                     <option value="">Select</option>
-                    <option value="very_fair">Very Fair</option>
-                    <option value="fair">Fair</option>
-                    <option value="wheatish">Wheatish</option>
-                    <option value="dark">Dark</option>
+                    <option value="Fair">Fair</option>
+                    <option value="Wheatish">Wheatish</option>
+                    <option value="Dusky">Dusky</option>
+                    <option value="Dark">Dark</option>
                   </select>
                 </div>
                 <div>
@@ -560,54 +556,52 @@ export default function Profile() {
             <form onSubmit={handleSaveDetails} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-text mb-2">Gotra</label>
+              <label className="block text-sm font-medium text-text mb-2">Time of Birth</label>
                   <input
-                    type="text"
-                    name="gotra"
-                    value={formData.gotra}
+                type="time"
+                name="time_of_birth"
+                value={formData.time_of_birth}
                     onChange={handleInputChange}
                     className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-text mb-2">Nakshatra</label>
+              <label className="block text-sm font-medium text-text mb-2">Place of Birth</label>
                   <input
                     type="text"
-                    name="nakshatra"
-                    value={formData.nakshatra}
+                name="place_of_birth"
+                value={formData.place_of_birth}
                     onChange={handleInputChange}
                     className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-text mb-2">Rashi</label>
-                  <input
-                    type="text"
-                    name="rashi"
-                    value={formData.rashi}
+              <label className="block text-sm font-medium text-text mb-2">Manglik</label>
+              <select
+                name="manglik"
+                value={formData.manglik}
                     onChange={handleInputChange}
                     className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
-                  />
+              >
+                <option value="any">Any</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+                <option value="partial">Partial</option>
+              </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-text mb-2">Time of Birth</label>
-                  <input
-                    type="time"
-                    name="time_of_birth"
-                    value={formData.time_of_birth}
+              <label className="block text-sm font-medium text-text mb-2">Shani</label>
+              <select
+                name="shani"
+                value={formData.shani}
                     onChange={handleInputChange}
                     className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-text mb-2">Place of Birth</label>
-                  <input
-                    type="text"
-                    name="place_of_birth"
-                    value={formData.place_of_birth}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
-                  />
+              >
+                <option value="any">Any</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+                <option value="partial">Partial</option>
+              </select>
                 </div>
               </div>
 

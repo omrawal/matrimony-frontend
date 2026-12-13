@@ -154,6 +154,55 @@ export default function AdminUserManagement() {
     }
   };
 
+  const handleAdminIdProofUpload = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    const token = localStorage.getItem('token');
+
+    try {
+      const uploadData = new FormData();
+      uploadData.append('file', file);
+
+      const cloudinaryRes = await axios.post(`${API_URL}/cloudinary-upload/`,
+        uploadData,
+        { headers: { Authorization: `Token ${token}` } }
+      );
+
+      await axios.post(`${API_URL}/admin/manage-users/${editingUser.id}/photos/add-id-proof/`,
+        { url: cloudinaryRes.data.secure_url },
+        { headers: { Authorization: `Token ${token}` } }
+      );
+
+      const res = await axios.get(`${API_URL}/admin/manage-users/`, { headers: { Authorization: `Token ${token}` } });
+      const updatedUser = res.data.find(u => u.id === editingUser.id);
+      setEditingUser(updatedUser);
+
+    } catch (error) {
+      console.error('ID Proof upload failed:', error);
+      alert('Failed to upload ID proof.');
+    } finally {
+      setIsUploading(false);
+      event.target.value = '';
+    }
+  };
+
+  const handleIdProofAction = async (url, action) => {
+    if (action === 'delete-id-proof' && !window.confirm("Delete this ID proof permanently?")) return;
+    const token = localStorage.getItem('token');
+    try {
+      await axios.post(`${API_URL}/admin/manage-users/${editingUser.id}/photos/${action}/`, { url }, {
+        headers: { Authorization: `Token ${token}` }
+      });
+      const res = await axios.get(`${API_URL}/admin/manage-users/`, { headers: { Authorization: `Token ${token}` } });
+      const updatedUser = res.data.find(u => u.id === editingUser.id);
+      setEditingUser(updatedUser);
+    } catch (err) {
+      alert("Action failed.");
+    }
+  };
+
   // Password reset functions
   const handleResetPassword = (user) => {
     setResetPasswordUser(user);
@@ -292,6 +341,35 @@ export default function AdminUserManagement() {
                 </div>
               );
             })}
+          </div>
+        </div>
+
+        {/* ID Proofs Section Card (Admin Only) */}
+        <div className="bg-white rounded-xl shadow-sm border border-border p-4 sm:p-6 mt-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4 mb-6 border-border">
+            <h3 className="text-lg font-serif font-bold text-primary">Uploaded ID Proofs</h3>
+            <div>
+              <input type="file" accept="image/*" id="admin-id-proof-upload" className="hidden" onChange={handleAdminIdProofUpload} />
+              <label htmlFor="admin-id-proof-upload" className="cursor-pointer inline-flex items-center justify-center w-full sm:w-auto px-4 py-2 bg-red-600 text-white text-sm font-bold rounded-lg hover:bg-red-700 transition-colors shadow">
+                {isUploading ? 'Uploading...' : '+ Add ID Proof'}
+              </label>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            {editingUser.id_proofs && editingUser.id_proofs.map((url, idx) => (
+              <div key={idx} className="relative group aspect-square rounded-xl overflow-hidden border-2 border-red-500/50">
+                <img src={url} alt="ID Proof" className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex flex-col justify-center items-center gap-2 transition-opacity duration-200">
+                  <button onClick={() => handleIdProofAction(url, 'delete-id-proof')} className="text-xs bg-red-600 text-white font-bold px-3 py-1.5 rounded shadow hover:bg-red-700 transition">Delete</button>
+                </div>
+              </div>
+            ))}
+            {(!editingUser.id_proofs || editingUser.id_proofs.length === 0) && (
+              <div className="col-span-full text-center py-8 text-text/50">
+                <p className="text-sm">No ID proofs uploaded yet</p>
+              </div>
+            )}
           </div>
         </div>
       </div>

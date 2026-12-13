@@ -41,6 +41,32 @@ export default function Dashboard() {
     diet: 'any',
   });
 
+  // Search tab state
+  const [searchFilters, setSearchFilters] = useState({
+    community: '',
+    city: '',
+    education: '',
+    profession: '',
+    diet: '',
+    drink: '',
+    astrology: '',
+    ageFrom: '',
+    ageTo: '',
+    heightFrom: '',
+    heightTo: '',
+  });
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [filterOptions, setFilterOptions] = useState({
+    educations: [],
+    cities: [],
+    communities: [],
+    professions: [],
+    diets: [],
+    drinks: [],
+    astrologies: [],
+  });
+
   useEffect(() => {
     const fetchDashboardData = async () => {
       const token = localStorage.getItem('token');
@@ -87,6 +113,12 @@ export default function Dashboard() {
         });
         setShortlisted(shortlistedRes.data);
 
+        // Fetch filter options for Search tab
+        const filtersRes = await axios.get(`${API_URL}/search/filters/`, {
+          headers: { Authorization: `Token ${token}` }
+        });
+        setFilterOptions(filtersRes.data);
+
         setLoading(false);
       } catch (err) {
         console.error('Failed to fetch dashboard data', err);
@@ -131,6 +163,47 @@ export default function Dashboard() {
     setQuickFilters((prev) => ({ ...prev, [key]: value }));
   };
 
+  const handleSearch = async () => {
+    const token = localStorage.getItem('token');
+    setSearchLoading(true);
+    try {
+      // Build query params from search filters
+      const params = new URLSearchParams();
+      Object.entries(searchFilters).forEach(([key, value]) => {
+        if (value !== '' && value !== null && value !== undefined) {
+          params.append(key, value);
+        }
+      });
+      
+      const res = await axios.get(`${API_URL}/users/?${params.toString()}`, {
+        headers: { Authorization: `Token ${token}` }
+      });
+      setSearchResults(res.data);
+    } catch (err) {
+      console.error('Search failed', err);
+      alert('Search failed. Please try again.');
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
+  const clearSearchFilters = () => {
+    setSearchFilters({
+      community: '',
+      city: '',
+      education: '',
+      profession: '',
+      diet: '',
+      drink: '',
+      astrology: '',
+      ageFrom: '',
+      ageTo: '',
+      heightFrom: '',
+      heightTo: '',
+    });
+    setSearchResults([]);
+  };
+
   // Suggested matches are shown by default. When any quick-filter is active,
   // the list is narrowed accordingly — the pinned "top" suggestions that still
   // match are kept, the rest are re-ranked below.
@@ -161,6 +234,40 @@ export default function Dashboard() {
 
   const handlePreferenceChange = (key, value) => {
     setPreferences({ ...preferences, [key]: value });
+  };
+
+  const handleSavePreferences = async (e) => {
+    e.preventDefault();
+    const token = localStorage.getItem('token');
+    try {
+      // Map UI preference fields to backend pref_* fields
+      const payload = {
+        pref_age_min: preferences.ageFrom,
+        pref_age_max: preferences.ageTo,
+        pref_location: preferences.city || 'Any',
+        pref_cast: preferences.communities.length > 0 ? preferences.communities.join(', ') : 'Any',
+      };
+      // preferences (text) is also a backend field
+      if (preferences.profession) payload.profession = preferences.profession;
+      if (preferences.city) payload.location = preferences.city;
+      if (preferences.maritalStatus) payload.marital_status = preferences.maritalStatus;
+      if (preferences.manglik) payload.manglik = preferences.manglik;
+      if (preferences.diet) payload.diet = preferences.diet;
+
+      await axios.patch(`${API_URL}/me/`, payload, {
+        headers: { Authorization: `Token ${token}` }
+      });
+      alert("Preferences updated successfully!");
+      // Refresh user data to reflect new preferences
+      const userRes = await axios.get(`${API_URL}/me/`, {
+        headers: { Authorization: `Token ${token}` }
+      });
+      setUser(userRes.data);
+      setShowPreferences(false);
+    } catch (err) {
+      console.error("Failed to save preferences", err);
+      alert("Failed to save preferences.");
+    }
   };
 
   const communities = [
@@ -222,6 +329,7 @@ export default function Dashboard() {
             <div className="flex border-b border-border">
               {[
                 { id: 'matches', label: 'Matches', count: matches.length },
+                { id: 'search', label: 'Search', count: null },
                 { id: 'visitors', label: 'Visitors', count: visitors.length },
                 { id: 'received', label: 'Interests Received', count: interestsReceived.length },
                 { id: 'sent', label: 'Interests Sent', count: interestsSent.length },
@@ -236,7 +344,9 @@ export default function Dashboard() {
                       : 'text-text/60 hover:text-text hover:bg-cream'
                   }`}
                 >
-                  {tab.label} <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary">{tab.count}</span>
+                  {tab.label} {tab.count !== null && (
+                    <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary">{tab.count}</span>
+                  )}
                 </button>
               ))}
             </div>
@@ -497,6 +607,212 @@ export default function Dashboard() {
                   )}
                 </div>
               )}
+
+              {activeTab === 'search' && (
+                <div className="space-y-6">
+                  {/* Search Filters Panel */}
+                  <div className="bg-white rounded-2xl shadow-sm border border-border p-6">
+                    <h3 className="font-serif font-bold text-primary mb-4">Advanced Search</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-2">Community</label>
+                        <select
+                          value={searchFilters.community}
+                          onChange={(e) => setSearchFilters({ ...searchFilters, community: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                        >
+                          <option value="">All Communities</option>
+                          {filterOptions.communities?.map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-2">City</label>
+                        <select
+                          value={searchFilters.city}
+                          onChange={(e) => setSearchFilters({ ...searchFilters, city: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                        >
+                          <option value="">All Cities</option>
+                          {filterOptions.cities?.map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-2">Education</label>
+                        <select
+                          value={searchFilters.education}
+                          onChange={(e) => setSearchFilters({ ...searchFilters, education: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                        >
+                          <option value="">All Education</option>
+                          {filterOptions.educations?.map((e) => <option key={e} value={e}>{e}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-2">Profession</label>
+                        <select
+                          value={searchFilters.profession}
+                          onChange={(e) => setSearchFilters({ ...searchFilters, profession: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                        >
+                          <option value="">All Professions</option>
+                          {filterOptions.professions?.map((p) => <option key={p} value={p}>{p}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-2">Diet</label>
+                        <select
+                          value={searchFilters.diet}
+                          onChange={(e) => setSearchFilters({ ...searchFilters, diet: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                        >
+                          <option value="">Any Diet</option>
+                          {filterOptions.diets?.map((d) => <option key={d} value={d}>{d}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-2">Drink</label>
+                        <select
+                          value={searchFilters.drink}
+                          onChange={(e) => setSearchFilters({ ...searchFilters, drink: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                        >
+                          <option value="">Any</option>
+                          {filterOptions.drinks?.map((d) => <option key={d} value={d}>{d}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-2">Astrology</label>
+                        <select
+                          value={searchFilters.astrology}
+                          onChange={(e) => setSearchFilters({ ...searchFilters, astrology: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                        >
+                          <option value="">Any</option>
+                          {filterOptions.astrologies?.map((a) => <option key={a} value={a}>{a}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-2">Min Age</label>
+                        <input
+                          type="number"
+                          placeholder="18"
+                          min="18"
+                          max="100"
+                          value={searchFilters.ageFrom}
+                          onChange={(e) => setSearchFilters({ ...searchFilters, ageFrom: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-2">Max Age</label>
+                        <input
+                          type="number"
+                          placeholder="40"
+                          min="18"
+                          max="100"
+                          value={searchFilters.ageTo}
+                          onChange={(e) => setSearchFilters({ ...searchFilters, ageTo: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-2">Min Height</label>
+                        <input
+                          type="text"
+                          placeholder="5'0"
+                          value={searchFilters.heightFrom}
+                          onChange={(e) => setSearchFilters({ ...searchFilters, heightFrom: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-2">Max Height</label>
+                        <input
+                          type="text"
+                          placeholder="6'5"
+                          value={searchFilters.heightTo}
+                          onChange={(e) => setSearchFilters({ ...searchFilters, heightTo: e.target.value })}
+                          className="w-full px-3 py-2 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      <button
+                        onClick={handleSearch}
+                        disabled={searchLoading}
+                        className="px-6 py-2.5 rounded-lg bg-primary text-white font-medium hover:bg-primary-dark transition-all disabled:opacity-50"
+                      >
+                        {searchLoading ? 'Searching...' : '🔍 Search'}
+                      </button>
+                      <button
+                        onClick={clearSearchFilters}
+                        className="px-6 py-2.5 rounded-lg border-2 border-primary text-primary font-medium hover:bg-primary/5 transition-all"
+                      >
+                        ✕ Clear Filters
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Search Results */}
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-serif font-bold text-primary">Search Results</h3>
+                      <span className="text-text/60 text-sm">{searchResults.length} profile{searchResults.length !== 1 ? 's' : ''} found</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {searchResults.length === 0 && !searchLoading ? (
+                        <div className="col-span-2 text-center py-12 text-text/60">
+                          <p className="text-lg font-medium">No profiles found</p>
+                          <p className="text-sm mt-1">Try adjusting your search filters</p>
+                        </div>
+                      ) : (
+                        searchResults.map((match) => (
+                          <div
+                            key={match.id}
+                            className="bg-cream rounded-xl p-4 border border-border hover:shadow-lg transition-all relative group"
+                          >
+                            <div className="flex gap-4">
+                              <img
+                                src={match.profile_picture || 'https://via.placeholder.com/80x80?text=No+Photo'}
+                                alt={match.full_name}
+                                className="w-20 h-20 rounded-lg object-cover"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between">
+                                  <h3 className="font-semibold text-primary truncate">{match.full_name}</h3>
+                                </div>
+                                <p className="text-text/60 text-sm mt-1">{match.age ? `${match.age} yrs` : ''} {match.height ? `• ${match.height}` : ''} {match.cast ? `• ${match.cast}` : ''}</p>
+                                <p className="text-text/50 text-sm mt-1">{match.education} {match.profession ? `• ${match.profession}` : ''}</p>
+                                <p className="text-text/50 text-sm mt-1">📍 {match.location || 'Location not specified'}</p>
+                                <div className="flex gap-2 mt-3">
+                                  <button 
+                                    onClick={() => navigate(`/member/${match.id}`)}
+                                    className="flex-1 py-2 px-3 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-dark transition-all"
+                                  >
+                                    View Profile
+                                  </button>
+                                  <button 
+                                    onClick={() => handleExpressInterest(match.id)}
+                                    className="flex-1 py-2 px-3 rounded-lg border-2 border-primary text-primary text-sm font-medium hover:bg-primary/5 transition-all"
+                                  >
+                                    Express Interest
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    {searchLoading && (
+                      <div className="col-span-2 text-center py-8">
+                        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+                        <p className="text-text/60 mt-2">Searching...</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -582,7 +898,7 @@ export default function Dashboard() {
                 ×
               </button>
             </div>
-            <form className="p-4 lg:p-6 space-y-6">
+            <form onSubmit={handleSavePreferences} className="p-4 lg:p-6 space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-text mb-2">Age From</label>

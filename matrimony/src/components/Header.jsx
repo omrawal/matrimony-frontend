@@ -21,12 +21,12 @@ export default function Header() {
       <div className="hidden lg:block bg-primary py-2 px-4">
         <div className="container flex items-center justify-between text-sm">
           <div className="flex items-center gap-6">
-            <span className="flex items-center gap-1">
+            {/* <span className="flex items-center gap-1">
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/>
               </svg> 
               24/7 Support: +91-98765-43210
-            </span>
+            </span> */}
             <span className="flex items-center gap-1">
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
@@ -37,12 +37,12 @@ export default function Header() {
           </div>
           <div className="flex items-center gap-4">
             <span className="text-gold text-sm font-medium">51st Year of Service</span>
-            <span className="text-gold">|</span>
+            {/* <span className="text-gold">|</span>
             <a href="#" className="hover:text-white transition-colors text-sm">English</a>
             <span className="text-gold">|</span>
             <a href="#" className="hover:text-white transition-colors text-sm">हिंदी</a>
             <span className="text-gold">|</span>
-            <a href="#" className="hover:text-white transition-colors text-sm">ગુજરાતી</a>
+            <a href="#" className="hover:text-white transition-colors text-sm">ગુજરાતી</a> */}
           </div>
         </div>
       </div>
