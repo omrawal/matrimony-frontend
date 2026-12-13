@@ -40,9 +40,11 @@ const navigation = [
     name: 'Administration',
     path: '/admin/admin',
     icon: '⚙️',
-    permissions: ['admin_users.view', 'admin_groups.view', 'settings.view', 'audit_logs.view'],
+    permissions: ['admin_users.view', 'admin_users.create', 'admin_groups.view', 'settings.view', 'audit_logs.view'],
     children: [
       { name: 'Admin Users', path: '/admin/admin/users', permissions: ['admin_users.view'] },
+      { name: 'Manage Staff', path: '/admin/admin/staff', permissions: ['admin_users.view'] },
+      { name: 'Create Staff User', path: '/admin/admin/groups', permissions: ['admin_users.create'] },
       { name: 'Groups & Permissions', path: '/admin/admin/groups', permissions: ['admin_groups.view'] },
       { name: 'Settings', path: '/admin/admin/settings', permissions: ['settings.view'] },
       { name: 'Audit Logs', path: '/admin/admin/audit-logs', permissions: ['audit_logs.view'] },
@@ -66,7 +68,7 @@ export function AdminSidebar({ isOpen, onClose }) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 left-0 z-50 h-full w-64 bg-white border-r border-border transform transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0 ${
+        className={`fixed top-0 left-0 z-50 h-full w-64 shrink-0 bg-white border-r border-border transform transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label="Admin navigation"
@@ -101,7 +103,7 @@ export function AdminSidebar({ isOpen, onClose }) {
                 fallback={null}
               >
                 {section.children ? (
-                  <details className="group">
+                  <details className="group" open>
                     <summary className="flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-text/70 hover:bg-cream rounded-lg cursor-pointer list-none">
                       <span className="text-lg">{section.icon}</span>
                       <span className="flex-1">{section.name}</span>

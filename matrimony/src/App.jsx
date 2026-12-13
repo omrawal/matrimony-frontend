@@ -24,6 +24,7 @@ import AdminAnalytics from './pages/AdminAnalytics';
 import AdminSettings from './pages/AdminSettings';
 import AdminAuditLogs from './pages/AdminAuditLogs';
 import AdminGroups from './pages/AdminGroups';
+import AdminStaffManagement from './admin/pages/AdminStaffManagement';
 import ChangePassword from './pages/ChangePassword';
 
 export default function App() {
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/admin/reports" element={<AdminReports />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/admin/users" element={<AdminCreateUser />} />
+          <Route path="/admin/admin/staff" element={<AdminStaffManagement />} />
           <Route path="/admin/admin/groups" element={<AdminGroups />} />
           <Route path="/admin/admin/settings" element={<AdminSettings />} />
           <Route path="/admin/admin/audit-logs" element={<AdminAuditLogs />} />

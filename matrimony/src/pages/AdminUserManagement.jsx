@@ -141,6 +141,9 @@ export default function AdminUserManagement() {
 
   const handlePhotoAction = async (url, action) => {
     if (action === 'delete' && !window.confirm("Delete this photo permanently?")) return;
+    if (action === 'move-to-id-proof' && !window.confirm(
+      "This will remove the image from the public profile and store it as a confidential ID proof. Continue?"
+    )) return;
     const token = localStorage.getItem('token');
     try {
       await axios.post(`${API_URL}/admin/manage-users/${editingUser.id}/photos/${action}/`, { url }, {
@@ -336,6 +339,7 @@ export default function AdminUserManagement() {
                     {!isProfilePic && (
                       <button onClick={() => handlePhotoAction(url, 'set-profile')} className="text-xs bg-white text-text font-bold px-3 py-1.5 rounded shadow hover:bg-cream transition">Set Main</button>
                     )}
+                    <button onClick={() => handlePhotoAction(url, 'move-to-id-proof')} className="text-xs bg-amber-500 text-white font-bold px-3 py-1.5 rounded shadow hover:bg-amber-600 transition">Move to ID Proof</button>
                     <button onClick={() => handlePhotoAction(url, 'delete')} className="text-xs bg-red-600 text-white font-bold px-3 py-1.5 rounded shadow hover:bg-red-700 transition">Delete</button>
                   </div>
                 </div>

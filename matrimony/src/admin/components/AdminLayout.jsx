@@ -126,6 +126,7 @@ function getPageTitle(pathname) {
     '/admin/reports': 'Reports',
     '/admin/analytics': 'Analytics',
     '/admin/admin/users': 'Admin Users',
+    '/admin/admin/staff': 'Manage Staff',
     '/admin/admin/groups': 'Groups & Permissions',
     '/admin/admin/settings': 'Settings',
     '/admin/admin/audit-logs': 'Audit Logs',
