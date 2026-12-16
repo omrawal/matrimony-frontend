@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AdminSidebar } from './AdminSidebar';
 import { useAdminAuth } from '../../hooks/usePermissions';
+import ThemeToggle from '../../components/ThemeToggle';
 
 export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -49,12 +50,8 @@ export function AdminLayout() {
               </h1>
             </div>
 
-            <div className="flex items-center gap-4">
-              {/* Notifications */}
-              <button className="relative p-2 text-text/50 hover:text-text rounded-lg hover:bg-cream transition-colors">
-                🔔
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">3</span>
-              </button>
+            <div className="flex items-center gap-3">
+              <ThemeToggle />
 
               {/* User Menu */}
               <div className="relative">
@@ -123,7 +120,6 @@ function getPageTitle(pathname) {
     '/admin/verifications': 'Pending Verifications',
     '/admin/renewals': 'Renewals',
     '/admin/photos': 'Photo Moderation',
-    '/admin/reports': 'Reports',
     '/admin/analytics': 'Analytics',
     '/admin/admin/users': 'Admin Users',
     '/admin/admin/staff': 'Manage Staff',

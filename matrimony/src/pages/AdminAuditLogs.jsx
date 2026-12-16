@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useAdminAuth } from '../hooks/usePermissions';
 import { API_URL } from '../utils/api';
 
@@ -20,35 +20,39 @@ export default function AdminAuditLogs() {
   });
 
   useEffect(() => {
-    if (isAdmin) {
-      fetchLogs();
-    }
+    if (!isAdmin) return undefined;
+    let active = true;
+    const loadLogs = async () => {
+      try {
+        const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
+        const params = new URLSearchParams({ page: page.toString() });
+        Object.entries(filters).forEach(([key, value]) => {
+          if (value) params.append(key, value);
+        });
+        const res = await fetch(`${API_URL}/admin/audit-logs/?${params.toString()}`, {
+          headers: { Authorization: `Token ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (active) {
+            setLogs(data.results || data);
+            setTotalPages(Math.ceil((data.count || data.length) / 20));
+          }
+        }
+      } catch (err) {
+        if (active) console.error('Error fetching audit logs:', err);
+      } finally {
+        if (active) setLoadingLogs(false);
+      }
+    };
+    loadLogs();
+    return () => {
+      active = false;
+    };
   }, [isAdmin, page, filters]);
 
-  const fetchLogs = async () => {
-    setLoadingLogs(true);
-    try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const params = new URLSearchParams({ page: page.toString() });
-      Object.entries(filters).forEach(([key, value]) => {
-        if (value) params.append(key, value);
-      });
-      const res = await fetch(`${API_URL}/admin/audit-logs/?${params.toString()}`, {
-        headers: { Authorization: `Token ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setLogs(data.results || data);
-        setTotalPages(Math.ceil((data.count || data.length) / 20));
-      }
-    } catch (err) {
-      console.error('Error fetching audit logs:', err);
-    } finally {
-      setLoadingLogs(false);
-    }
-  };
-
   const handleFilterChange = (key, value) => {
+    setLoadingLogs(true);
     setFilters(prev => ({ ...prev, [key]: value }));
     setPage(1);
   };
@@ -72,6 +76,7 @@ export default function AdminAuditLogs() {
   const eventLabels = {
     profile_registered: 'Profile registered',
     profile_view: 'Profile viewed',
+    contact_view: 'Contact details viewed',
     profile_edited: 'Profile edited by user',
     profile_approved: 'Profile approved',
     profile_rejected: 'Profile rejected',
@@ -241,7 +246,9 @@ export default function AdminAuditLogs() {
                           })}
                         </td>
                         <td className="p-3 text-sm font-medium text-text/70">
-                          {log.metadata?.event_type === 'profile_view'
+                          {(log.metadata?.event_type === 'profile_view'
+                            || log.metadata?.event_type === 'contact_view')
+                            && log.actor_label === 'Participant'
                             ? `Visitor: ${log.actor_display_name || log.admin_user_name || 'Unknown'}`
                             : `${log.actor_label || 'System'} · ${log.actor_display_name || log.admin_user_name || 'System'}`}
                         </td>
@@ -252,6 +259,7 @@ export default function AdminAuditLogs() {
                         </td>
                         <td className="p-3 text-sm text-text/70">
                           {log.metadata?.event_type === 'profile_view'
+                            || log.metadata?.event_type === 'contact_view'
                             || log.metadata?.event_type === 'profile_shortlisted'
                             || log.metadata?.event_type === 'profile_unshortlisted'
                             || log.resource_type === 'shortlist'
@@ -279,14 +287,20 @@ export default function AdminAuditLogs() {
                 </p>
                 <div className="flex gap-2">
                   <button
-                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                    onClick={() => {
+                      setLoadingLogs(true);
+                      setPage(p => Math.max(1, p - 1));
+                    }}
                     disabled={page === 1}
                     className="px-3 py-1 border border-border rounded-lg text-sm hover:bg-cream disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Previous
                   </button>
                   <button
-                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                    onClick={() => {
+                      setLoadingLogs(true);
+                      setPage(p => Math.min(totalPages, p + 1));
+                    }}
                     disabled={page === totalPages}
                     className="px-3 py-1 border border-border rounded-lg text-sm hover:bg-cream disabled:opacity-50 disabled:cursor-not-allowed"
                   >

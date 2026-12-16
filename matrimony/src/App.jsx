@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import Login from './pages/Login';
@@ -19,7 +18,6 @@ import AdminRoute from './admin/components/AdminRoute';
 import { AdminLayout } from './admin/components/AdminLayout';
 import AdminVerifications from './pages/AdminVerifications';
 import AdminPhotos from './pages/AdminPhotos';
-import AdminReports from './pages/AdminReports';
 import AdminAnalytics from './pages/AdminAnalytics';
 import AdminSettings from './pages/AdminSettings';
 import AdminAuditLogs from './pages/AdminAuditLogs';
@@ -53,7 +51,6 @@ export default function App() {
           <Route path="/admin/verifications" element={<AdminVerifications />} />
           <Route path="/admin/renewals" element={<AdminRenewals />} />
           <Route path="/admin/photos" element={<AdminPhotos />} />
-          <Route path="/admin/reports" element={<AdminReports />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/admin/users" element={<AdminCreateUser />} />
           <Route path="/admin/admin/staff" element={<AdminStaffManagement />} />

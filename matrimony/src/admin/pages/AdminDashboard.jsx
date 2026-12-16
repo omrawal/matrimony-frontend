@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { API_URL } from '../../utils/api';
@@ -10,7 +10,6 @@ export default function AdminDashboard() {
     pendingVerifications: 0,
     pendingRenewals: 0,
     pendingPhotos: 0,
-    pendingReports: 0,
   });
   const [loading, setLoading] = useState(true);
   const [recentActivity, setRecentActivity] = useState([]);
@@ -21,12 +20,11 @@ export default function AdminDashboard() {
       if (!token) return;
 
       try {
-        const [usersRes, verificationsRes, renewalsRes, photosRes, reportsRes, activityRes] = await Promise.all([
+        const [usersRes, verificationsRes, renewalsRes, photosRes, activityRes] = await Promise.all([
           axios.get(`${API_URL}/admin/manage-users/`, { headers: { Authorization: `Token ${token}` } }),
           axios.get(`${API_URL}/admin/pending-verifications/`, { headers: { Authorization: `Token ${token}` } }),
           axios.get(`${API_URL}/admin/renewal-pending/`, { headers: { Authorization: `Token ${token}` } }),
           axios.get(`${API_URL}/admin/photos/pending/`, { headers: { Authorization: `Token ${token}` } }),
-          axios.get(`${API_URL}/admin/reports/`, { headers: { Authorization: `Token ${token}` } }),
           axios.get(`${API_URL}/admin/audit-logs/`, { headers: { Authorization: `Token ${token}` }, params: { limit: 10 } }),
         ]);
 
@@ -35,7 +33,6 @@ export default function AdminDashboard() {
           pendingVerifications: verificationsRes.data.length,
           pendingRenewals: renewalsRes.data.length,
           pendingPhotos: photosRes.data.length,
-          pendingReports: reportsRes.data.length,
         });
         setRecentActivity(activityRes.data || []);
       } catch (err) {
@@ -81,14 +78,6 @@ export default function AdminDashboard() {
       link: '/admin/photos',
       permission: 'photos.view',
     },
-    {
-      title: 'Open Reports',
-      value: stats.pendingReports,
-      icon: '🚨',
-      color: 'bg-red-500/10 text-red-500',
-      link: '/admin/reports',
-      permission: 'reports.view',
-    },
   ];
 
   if (loading) {
@@ -122,7 +111,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map((stat) => (
           <PermissionGate key={stat.title} permissions={[stat.permission]} fallback={null}>
             <Link to={stat.link} className="block">
@@ -168,12 +157,6 @@ export default function AdminDashboard() {
               <Link to="/admin/photos" className="block p-3 bg-cream rounded-lg hover:bg-cream/80 transition-colors">
                 <p className="font-medium text-text">Moderate Photos</p>
                 <p className="text-sm text-text/50">{stats.pendingPhotos} pending</p>
-              </Link>
-            </PermissionGate>
-            <PermissionGate permissions={['reports.resolve']} fallback={null}>
-              <Link to="/admin/reports" className="block p-3 bg-cream rounded-lg hover:bg-cream/80 transition-colors">
-                <p className="font-medium text-text">Resolve Reports</p>
-                <p className="text-sm text-text/50">{stats.pendingReports} open</p>
               </Link>
             </PermissionGate>
             <PermissionGate permissions={['admin_users.create']} fallback={null}>

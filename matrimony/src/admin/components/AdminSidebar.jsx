@@ -1,5 +1,4 @@
-import React from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { PermissionGate } from '../../components/PermissionGate';
 
 const navigation = [
@@ -24,10 +23,9 @@ const navigation = [
     name: 'Content',
     path: '/admin/content',
     icon: '🖼️',
-    permissions: ['photos.view', 'reports.view'],
+    permissions: ['photos.view'],
     children: [
       { name: 'Photo Moderation', path: '/admin/photos', permissions: ['photos.view'] },
-      { name: 'Reports', path: '/admin/reports', permissions: ['reports.view'] },
     ],
   },
   {
@@ -53,8 +51,6 @@ const navigation = [
 ];
 
 export function AdminSidebar({ isOpen, onClose }) {
-  const location = useLocation();
-
   return (
     <>
       {/* Mobile Overlay */}
