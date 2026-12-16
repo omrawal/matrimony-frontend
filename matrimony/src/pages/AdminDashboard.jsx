@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { API_URL } from '../utils/api';
+import AdminIdProofImage from '../components/AdminIdProofImage';
 
 export default function AdminDashboard() {
   const [pendingUsers, setPendingUsers] = useState([]);
@@ -276,13 +277,12 @@ export default function AdminDashboard() {
                 <div>
                   <h4 className="font-semibold text-sm mb-2 text-text/50 uppercase">Secure ID Proofs</h4>
                   <div className="grid grid-cols-1 gap-2">
-                    {user.id_proofs.map((url, idx) => (
-                      <div key={idx} className="relative group rounded overflow-hidden cursor-pointer border-2 border-red-500/50">
-                        <img 
-                          src={url} 
-                          alt="ID Proof" 
-                          onClick={() => setLightboxImg(url)}
-                          className="w-full h-32 object-cover" 
+                    {user.id_proofs.map((proof) => (
+                      <div key={proof.id} className="relative group rounded overflow-hidden cursor-pointer border-2 border-red-500/50">
+                        <AdminIdProofImage
+                          proof={proof}
+                          onClick={setLightboxImg}
+                          className="w-full h-32 object-cover"
                         />
                          <div 
                             onClick={() => setLightboxImg(url)}

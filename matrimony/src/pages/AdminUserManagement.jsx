@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { API_URL } from '../utils/api';
+import AdminIdProofImage from '../components/AdminIdProofImage';
 
 const editableFields = [
   'first_name', 'last_name', 'phone_number', 'email', 'date_of_birth', 'gender',
@@ -34,7 +35,7 @@ export default function AdminUserManagement() {
   const [resetting, setResetting] = useState(false);
 
   const fetchUsers = async () => {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
     try {
       const res = await axios.get(`${API_URL}/admin/manage-users/`, {
         headers: { Authorization: `Token ${token}` }
@@ -62,7 +63,7 @@ export default function AdminUserManagement() {
     const handleDownloadPdf = async () => {
     setIsDownloading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
       const res = await axios.get(`${API_URL}/admin/export-pdf/`, {
         headers: { Authorization: `Token ${token}` },
         responseType: 'blob',
@@ -153,7 +154,7 @@ export default function AdminUserManagement() {
     if (action === 'move-to-id-proof' && !window.confirm(
       "This will remove the image from the public profile and store it as a confidential ID proof. Continue?"
     )) return;
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
     try {
       await axios.post(`${API_URL}/admin/manage-users/${editingUser.id}/photos/${action}/`, { url }, {
         headers: { Authorization: `Token ${token}` }
@@ -171,19 +172,16 @@ export default function AdminUserManagement() {
     if (!file) return;
 
     setIsUploading(true);
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
 
     try {
       const uploadData = new FormData();
       uploadData.append('file', file);
+      uploadData.append('purpose', 'id_proof');
+      uploadData.append('user_id', editingUser.id);
 
-      const cloudinaryRes = await axios.post(`${API_URL}/cloudinary-upload/`,
+      await axios.post(`${API_URL}/cloudinary-upload/`,
         uploadData,
-        { headers: { Authorization: `Token ${token}` } }
-      );
-
-      await axios.post(`${API_URL}/admin/manage-users/${editingUser.id}/photos/add-id-proof/`,
-        { url: cloudinaryRes.data.secure_url },
         { headers: { Authorization: `Token ${token}` } }
       );
 
@@ -200,11 +198,11 @@ export default function AdminUserManagement() {
     }
   };
 
-  const handleIdProofAction = async (url, action) => {
+  const handleIdProofAction = async (proofId, action) => {
     if (action === 'delete-id-proof' && !window.confirm("Delete this ID proof permanently?")) return;
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
     try {
-      await axios.post(`${API_URL}/admin/manage-users/${editingUser.id}/photos/${action}/`, { url }, {
+      await axios.post(`${API_URL}/admin/manage-users/${editingUser.id}/photos/${action}/`, { proof_id: proofId }, {
         headers: { Authorization: `Token ${token}` }
       });
       const res = await axios.get(`${API_URL}/admin/manage-users/`, { headers: { Authorization: `Token ${token}` } });
@@ -393,11 +391,11 @@ export default function AdminUserManagement() {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {editingUser.id_proofs && editingUser.id_proofs.map((url, idx) => (
-              <div key={idx} className="relative group aspect-square rounded-xl overflow-hidden border-2 border-red-500/50">
-                <img src={url} alt="ID Proof" className="w-full h-full object-cover" />
+            {editingUser.id_proofs && editingUser.id_proofs.map((proof) => (
+              <div key={proof.id} className="relative group aspect-square rounded-xl overflow-hidden border-2 border-red-500/50">
+                <AdminIdProofImage proof={proof} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex flex-col justify-center items-center gap-2 transition-opacity duration-200">
-                  <button onClick={() => handleIdProofAction(url, 'delete-id-proof')} className="text-xs bg-red-600 text-white font-bold px-3 py-1.5 rounded shadow hover:bg-red-700 transition">Delete</button>
+                  <button onClick={() => handleIdProofAction(proof.id, 'delete-id-proof')} className="text-xs bg-red-600 text-white font-bold px-3 py-1.5 rounded shadow hover:bg-red-700 transition">Delete</button>
                 </div>
               </div>
             ))}

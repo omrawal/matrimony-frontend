@@ -13,7 +13,7 @@ export default function VerifyAccount() {
     const [userData, setUserData] = useState(null);
 
     // State for ID Proof (Using a simpler direct upload state for the ID)
-    const [idProofUrls, setIdProofUrls] = useState([]);
+    const [idProofIds, setIdProofIds] = useState([]);
     const [isUploadingId, setIsUploadingId] = useState(false);
     const [submitted, setSubmitted] = useState(false);
 
@@ -81,15 +81,9 @@ export default function VerifyAccount() {
         setStep(2);
     };
 
-    // Simplified cloud upload for the ID Proof
     const handleIdUpload = async (event) => {
         const file = event.target.files[0];
-        console.log("File selected:", file); // ADD THIS
-
-        if (!file) {
-            console.log("No file detected"); // ADD THIS
-            return;
-        }
+        if (!file) return;
 
         setIsUploadingId(true);
         const token = localStorage.getItem('token');
@@ -98,23 +92,24 @@ export default function VerifyAccount() {
             console.log("Starting upload..."); // ADD THIS
             const formData = new FormData();
             formData.append('file', file);
+            formData.append('purpose', 'id_proof');
 
             const cloudinaryRes = await axios.post(`${API_URL}/cloudinary-upload/`,
                 formData,
                 { headers: { Authorization: `Token ${token}` } }
             );
 
-            console.log("Upload successful:", cloudinaryRes.data); // ADD THIS
-            setIdProofUrls([...idProofUrls, cloudinaryRes.data.secure_url]);
+            setIdProofIds((currentIds) => [...currentIds, cloudinaryRes.data.id_proof_id]);
         } catch (error) {
-            console.error("ID Upload failed:", error); // This will show the actual error
+            console.error("ID Upload failed:", error);
+            alert(error.response?.data?.error || "ID proof upload failed.");
         } finally {
             setIsUploadingId(false);
         }
     };
 
     const handleSubmit = async () => {
-        if (photos.length === 0 || idProofUrls.length === 0) {
+        if (photos.length === 0 || idProofIds.length === 0) {
             alert("You must upload at least one profile picture and one ID proof.");
             return;
         }
@@ -125,7 +120,7 @@ export default function VerifyAccount() {
                 ...formData,
                 photos: photos,
                 profile_pic_url: profilePicUrl,
-                id_proofs: idProofUrls
+                id_proofs: idProofIds
             }, {
                 headers: { Authorization: `Token ${token}` }
             });
@@ -368,7 +363,7 @@ export default function VerifyAccount() {
                                 <label htmlFor="id-upload" className="cursor-pointer px-4 py-2 bg-cream border border-border rounded-lg text-sm font-medium hover:bg-primary/10 transition-colors">
                                     {isUploadingId ? 'Uploading Securely...' : 'Select ID Document'}
                                 </label>
-                                <span className="text-sm text-text/50">{idProofUrls.length} document(s) uploaded</span>
+                                <span className="text-sm text-text/50">{idProofIds.length} document(s) uploaded</span>
                             </div>
                         </div>
 
@@ -376,7 +371,7 @@ export default function VerifyAccount() {
                             <button onClick={() => setStep(1)} className="text-sm font-bold text-text/50 hover:text-primary transition">
                                 ← Back to Details
                             </button>
-                            <button onClick={handleSubmit} disabled={photos.length === 0 || idProofUrls.length === 0} className="px-8 py-3 bg-primary text-white font-bold rounded-lg hover:bg-primary-dark disabled:opacity-50 transition shadow">
+                            <button onClick={handleSubmit} disabled={photos.length === 0 || idProofIds.length === 0} className="px-8 py-3 bg-primary text-white font-bold rounded-lg hover:bg-primary-dark disabled:opacity-50 transition shadow">
                                 Submit for Verification
                             </button>
                         </div>
