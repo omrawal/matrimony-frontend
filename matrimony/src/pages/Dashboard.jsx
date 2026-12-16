@@ -1,7 +1,103 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { API_URL } from '../utils/api';
+
+const hasProfileValue = (value) => value !== null
+  && value !== undefined
+  && String(value).trim() !== '';
+
+const getProfileCompletion = (user) => {
+  const fieldSection = (label, fields) => {
+    const completed = fields.filter(hasProfileValue).length;
+    return {
+      label,
+      completed,
+      total: fields.length,
+      progress: completed / fields.length,
+      detail: `${completed}/${fields.length} details complete`,
+    };
+  };
+  const preferenceFields = [
+    hasProfileValue(user?.pref_age_min)
+      && hasProfileValue(user?.pref_age_max)
+      && (Number(user.pref_age_min) !== 18 || Number(user.pref_age_max) !== 40),
+    hasProfileValue(user?.pref_location) && user.pref_location.toLowerCase() !== 'any',
+    hasProfileValue(user?.pref_cast) && user.pref_cast.toLowerCase() !== 'any',
+    hasProfileValue(user?.preferences),
+  ];
+  const completedPreferences = preferenceFields.filter(Boolean).length;
+  const photoSummary = user?.photo_summary || {};
+  const approvedPhotos = Number(photoSummary.approved) || 0;
+  const pendingPhotos = Number(photoSummary.pending) || 0;
+  const rejectedPhotos = Number(photoSummary.rejected) || 0;
+  const verified = user?.verification_status === 'verified';
+  const verificationSubmitted = user?.verification_status === 'pending';
+  const sections = [
+    fieldSection('Basic Information', [
+      user?.first_name,
+      user?.last_name,
+      user?.gender,
+      user?.date_of_birth,
+      user?.phone_number,
+      user?.cast,
+      user?.location,
+      user?.height,
+    ]),
+    fieldSection('Education & Career', [user?.education, user?.profession]),
+    fieldSection('Family Background', [
+      user?.father_name,
+      user?.father_occupation,
+      user?.mother_name,
+      user?.mother_occupation,
+      user?.siblings,
+      user?.family_type,
+      user?.family_values,
+      user?.family_location,
+      user?.mother_tongue,
+    ]),
+    {
+      label: 'Partner Preferences',
+      completed: completedPreferences,
+      total: preferenceFields.length,
+      progress: completedPreferences / preferenceFields.length,
+      detail: `${completedPreferences}/${preferenceFields.length} preferences set`,
+    },
+    fieldSection('Horoscope Details', [user?.time_of_birth, user?.place_of_birth]),
+    {
+      label: 'Photos',
+      completed: Math.min(approvedPhotos, 5),
+      total: 5,
+      progress: Math.min(approvedPhotos, 5) / 5,
+      detail: `${Math.min(approvedPhotos, 5)}/5 approved${pendingPhotos ? ` · ${pendingPhotos} pending` : ''}${rejectedPhotos ? ` · ${rejectedPhotos} rejected` : ''}`,
+    },
+    {
+      label: 'ID Verification',
+      completed: verified || verificationSubmitted ? 1 : 0,
+      total: 1,
+      progress: verified || verificationSubmitted ? 1 : 0,
+      detail: verified ? 'Verified' : verificationSubmitted ? 'Submitted · awaiting staff review' : 'Not submitted',
+    },
+  ];
+  const percentage = Math.round(
+    sections.reduce((total, section) => total + section.progress, 0) / sections.length * 100
+  );
+  return { sections, percentage };
+};
+
+const getExpiryInfo = (value) => {
+  if (!value) return null;
+  const expiry = new Date(value);
+  if (Number.isNaN(expiry.getTime())) return null;
+  const today = new Date();
+  const expiryDay = new Date(expiry.getFullYear(), expiry.getMonth(), expiry.getDate());
+  const todayDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const daysRemaining = Math.round((expiryDay - todayDay) / 86400000);
+  return {
+    date: expiry.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+    daysRemaining,
+  };
+};
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -11,7 +107,9 @@ export default function Dashboard() {
   const [visitors, setVisitors] = useState([]);
   const [interestsReceived, setInterestsReceived] = useState([]);
   const [interestsSent, setInterestsSent] = useState([]);
+  const [mutualMatches, setMutualMatches] = useState([]);
   const [shortlisted, setShortlisted] = useState([]);
+  const [shortlistUpdating, setShortlistUpdating] = useState({});
 
   const [activeTab, setActiveTab] = useState('matches');
   const [showPreferences, setShowPreferences] = useState(false);
@@ -67,6 +165,18 @@ export default function Dashboard() {
     astrologies: [],
   });
 
+  const refreshInterestLists = useCallback(async (token) => {
+    const headers = { Authorization: `Token ${token}` };
+    const [receivedRes, sentRes, matchesRes] = await Promise.all([
+      axios.get(`${API_URL}/me/interests/received/`, { headers }),
+      axios.get(`${API_URL}/me/interests/sent/`, { headers }),
+      axios.get(`${API_URL}/me/interests/matches/`, { headers }),
+    ]);
+    setInterestsReceived(receivedRes.data);
+    setInterestsSent(sentRes.data);
+    setMutualMatches(matchesRes.data);
+  }, []);
+
   useEffect(() => {
     const fetchDashboardData = async () => {
       const token = localStorage.getItem('token');
@@ -95,17 +205,7 @@ export default function Dashboard() {
         });
         setVisitors(visitorsRes.data);
 
-        // Fetch interests received (profile views received)
-        const interestsReceivedRes = await axios.get(`${API_URL}/visitors/`, {
-          headers: { Authorization: `Token ${token}` }
-        });
-        setInterestsReceived(interestsReceivedRes.data);
-
-        // Fetch interests sent (shortlist activity)
-        const interestsSentRes = await axios.get(`${API_URL}/me/shortlists/`, {
-          headers: { Authorization: `Token ${token}` }
-        });
-        setInterestsSent(interestsSentRes.data);
+        await refreshInterestLists(token);
 
         // Fetch shortlisted users
         const shortlistedRes = await axios.get(`${API_URL}/me/shortlists/`, {
@@ -126,7 +226,7 @@ export default function Dashboard() {
       }
     };
     fetchDashboardData();
-  }, []);
+  }, [refreshInterestLists]);
 
   if (loading) return (
     <div className="flex justify-center py-24">
@@ -138,24 +238,66 @@ export default function Dashboard() {
     const token = localStorage.getItem('token');
     try {
       const res = await axios.post(
+        `${API_URL}/users/${userId}/interest/`,
+        {},
+        { headers: { Authorization: `Token ${token}` } }
+      );
+      alert(res.data.created ? 'Interest expressed successfully!' : 'Interest request is already active.');
+      await refreshInterestLists(token);
+    } catch (err) {
+      console.error('Failed to express interest', err);
+      alert(err.response?.data?.detail || 'Could not express interest. Please try again.');
+    }
+  };
+
+  const handleToggleShortlist = async (userId) => {
+    const token = localStorage.getItem('token');
+    setShortlistUpdating((previous) => ({ ...previous, [userId]: true }));
+    try {
+      await axios.post(
         `${API_URL}/users/${userId}/shortlist/`,
         {},
         { headers: { Authorization: `Token ${token}` } }
       );
-      if (res.data.status === 'added') {
-        alert('Interest expressed successfully!');
-      } else {
-        alert('Interest withdrawn.');
-      }
-      // Refresh shortlisted / interests-sent lists
-      const shortlistedRes = await axios.get(`${API_URL}/me/shortlists/`, {
+      const response = await axios.get(`${API_URL}/me/shortlists/`, {
         headers: { Authorization: `Token ${token}` }
       });
-      setShortlisted(shortlistedRes.data);
-      setInterestsSent(shortlistedRes.data);
+      setShortlisted(response.data);
     } catch (err) {
-      console.error('Failed to express interest', err);
-      alert('Could not express interest. Please try again.');
+      console.error('Failed to update shortlist', err);
+      alert(err.response?.data?.error || 'Could not update shortlist. Please try again.');
+    } finally {
+      setShortlistUpdating((previous) => ({ ...previous, [userId]: false }));
+    }
+  };
+
+  const isShortlisted = (userId) => shortlisted.some((profile) => profile.id === userId);
+
+  const handleInterestResponse = async (interestId, action) => {
+    const token = localStorage.getItem('token');
+    try {
+      await axios.post(
+        `${API_URL}/interests/${interestId}/respond/`,
+        { action },
+        { headers: { Authorization: `Token ${token}` } }
+      );
+      await refreshInterestLists(token);
+    } catch (err) {
+      console.error(`Failed to ${action} interest`, err);
+      alert(err.response?.data?.detail || 'Could not update this interest. Please try again.');
+    }
+  };
+
+  const handleWithdrawInterest = async (interestId) => {
+    const token = localStorage.getItem('token');
+    try {
+      await axios.delete(`${API_URL}/interests/${interestId}/`, {
+        headers: { Authorization: `Token ${token}` }
+      });
+      await refreshInterestLists(token);
+    } catch (err) {
+      console.error('Failed to withdraw interest', err);
+      alert(err.response?.data?.detail || 'Could not withdraw this interest. Please try again.');
     }
   };
 
@@ -296,13 +438,16 @@ export default function Dashboard() {
     return date.toLocaleDateString();
   };
 
+  const profileCompletion = getProfileCompletion(user);
+  const membershipExpiry = getExpiryInfo(user?.visibility_expires_at);
+
   return (
     <div className="space-y-8">
       {/* Welcome Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-6 bg-white rounded-2xl shadow-sm border border-border">
         <div>
           <h1 className="text-2xl lg:text-3xl font-serif font-bold text-primary">Welcome back, {user?.first_name || 'User'}! 🙏</h1>
-          <p className="text-text/60 mt-1">You have {matches.length} new matches and {interestsReceived.length} interests received this week</p>
+          <p className="text-text/60 mt-1">You have {matches.length} suggested profiles and {interestsReceived.length} pending interest requests</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <button
@@ -326,19 +471,20 @@ export default function Dashboard() {
         <div className="lg:col-span-8 space-y-6">
           {/* Tabs */}
           <div className="bg-white rounded-2xl shadow-sm border border-border overflow-hidden">
-            <div className="flex border-b border-border">
+            <div className="flex overflow-x-auto border-b border-border">
               {[
                 { id: 'matches', label: 'Matches', count: matches.length },
                 { id: 'search', label: 'Search', count: null },
                 { id: 'visitors', label: 'Visitors', count: visitors.length },
                 { id: 'received', label: 'Interests Received', count: interestsReceived.length },
                 { id: 'sent', label: 'Interests Sent', count: interestsSent.length },
+                { id: 'mutual', label: 'Mutual Matches', count: mutualMatches.length },
                 { id: 'shortlist', label: 'Shortlist', count: shortlisted.length },
               ].map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex-1 py-4 px-4 text-center text-sm font-medium transition-all ${
+                  className={`flex-shrink-0 py-4 px-4 text-center text-sm font-medium transition-all ${
                     activeTab === tab.id
                       ? 'text-primary border-b-2 border-primary bg-primary/5'
                       : 'text-text/60 hover:text-text hover:bg-cream'
@@ -442,18 +588,46 @@ export default function Dashboard() {
                             <p className="text-text/60 text-sm mt-1">{match.age ? `${match.age} yrs` : ''} {match.height ? `• ${match.height}` : ''} {match.cast ? `• ${match.cast}` : ''}</p>
                             <p className="text-text/50 text-sm mt-1">{match.education} {match.profession ? `• ${match.profession}` : ''}</p>
                             <p className="text-text/50 text-sm mt-1">📍 {match.location || 'Location not specified'}</p>
-                            <div className="flex gap-2 mt-3">
-                              <button 
-                                onClick={() => navigate(`/member/${match.id}`)}
-                                className="flex-1 py-2 px-3 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-dark transition-all"
+                            <div className="flex flex-col gap-2 mt-3">
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => navigate(`/member/${match.id}`)}
+                                  className="flex-1 py-2 px-3 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-dark transition-all"
+                                >
+                                  View Profile
+                                </button>
+                                <button
+                                  onClick={() => handleExpressInterest(match.id)}
+                                  disabled={interestsSent.some((interest) => (
+                                    interest.recipient_details?.id === match.id
+                                    && ['pending', 'accepted'].includes(interest.status)
+                                  ))}
+                                  className="flex-1 py-2 px-3 rounded-lg border-2 border-primary text-primary text-sm font-medium hover:bg-primary/5 transition-all disabled:opacity-60"
+                                >
+                                  {interestsSent.some((interest) => interest.recipient_details?.id === match.id && interest.status === 'accepted')
+                                    ? 'Mutual Interest'
+                                    : interestsSent.some((interest) => interest.recipient_details?.id === match.id && interest.status === 'pending')
+                                      ? 'Interest Sent'
+                                      : interestsSent.some((interest) => interest.recipient_details?.id === match.id && interest.status === 'ignored')
+                                        ? 'Express Interest Again'
+                                        : 'Express Interest'}
+                                </button>
+                              </div>
+                              <button
+                                onClick={() => handleToggleShortlist(match.id)}
+                                disabled={Boolean(shortlistUpdating[match.id])}
+                                aria-pressed={isShortlisted(match.id)}
+                                className={`w-full py-2 px-3 rounded-lg border text-sm font-medium transition-all disabled:opacity-60 ${
+                                  isShortlisted(match.id)
+                                    ? 'border-gold bg-gold/10 text-primary hover:bg-red-50'
+                                    : 'border-border text-text/70 hover:bg-white'
+                                }`}
                               >
-                                View Profile
-                              </button>
-                              <button 
-                                onClick={() => handleExpressInterest(match.id)}
-                                className="flex-1 py-2 px-3 rounded-lg border-2 border-primary text-primary text-sm font-medium hover:bg-primary/5 transition-all"
-                              >
-                                Express Interest
+                                {shortlistUpdating[match.id]
+                                  ? 'Updating...'
+                                  : isShortlisted(match.id)
+                                    ? 'Remove Shortlist'
+                                    : 'Add to Shortlist'}
                               </button>
                             </div>
                           </div>
@@ -476,7 +650,7 @@ export default function Dashboard() {
                     visitors.map((visitor) => (
                       <div
                         key={visitor.id}
-                        className="flex items-center gap-4 p-4 bg-cream rounded-xl border border-border hover:shadow-md transition-all"
+                        className="flex flex-wrap items-center gap-4 p-4 bg-cream rounded-xl border border-border hover:shadow-md transition-all"
                       >
                         <img
                           src={visitor.visitor_details?.profile_picture || 'https://via.placeholder.com/56x56?text=No+Photo'}
@@ -502,6 +676,9 @@ export default function Dashboard() {
 
               {activeTab === 'received' && (
                 <div className="space-y-3">
+                  <p className="text-sm text-text/60">
+                    Accepting creates a mutual match. Ignore quietly removes a request from your inbox.
+                  </p>
                   {interestsReceived.length === 0 ? (
                     <div className="text-center py-12 text-text/60">
                       <p className="text-lg font-medium">No interests received yet</p>
@@ -514,24 +691,30 @@ export default function Dashboard() {
                         className="flex items-center gap-4 p-4 bg-green-50 rounded-xl border border-green-100"
                       >
                         <img
-                          src={interest.visitor_details?.profile_picture || 'https://via.placeholder.com/56x56?text=No+Photo'}
-                          alt={interest.visitor_details?.full_name}
+                          src={interest.sender_details?.profile_picture || 'https://via.placeholder.com/56x56?text=No+Photo'}
+                          alt={interest.sender_details?.full_name}
                           className="w-14 h-14 rounded-lg object-cover"
                         />
                         <div className="flex-1 min-w-0">
-                          <h4 className="font-semibold text-primary">{interest.visitor_details?.full_name}</h4>
-                          <p className="text-text/60 text-sm">{interest.visitor_details?.age ? `${interest.visitor_details.age} yrs` : ''} • 📍 {interest.visitor_details?.location || 'Location not specified'}</p>
+                          <h4 className="font-semibold text-primary">{interest.sender_details?.full_name}</h4>
+                          <p className="text-text/60 text-sm">{interest.sender_details?.age ? `${interest.sender_details.age} yrs` : ''} • 📍 {interest.sender_details?.location || 'Location not specified'}</p>
                         </div>
-                        <span className="text-green-700 text-sm font-medium">{formatTimeAgo(interest.timestamp)}</span>
+                        <span className="text-green-700 text-sm font-medium">{formatTimeAgo(interest.created_at)}</span>
                         <div className="flex gap-2">
-                          <button className="px-4 py-2 rounded-lg bg-green-600 text-white text-sm font-medium hover:bg-green-700 transition-all">
+                          <button
+                            onClick={() => handleInterestResponse(interest.id, 'accept')}
+                            className="px-4 py-2 rounded-lg bg-green-600 text-white text-sm font-medium hover:bg-green-700 transition-all"
+                          >
                             Accept
                           </button>
-                          <button className="px-4 py-2 rounded-lg border-2 border-gray-300 text-gray-600 text-sm font-medium hover:bg-gray-50 transition-all">
-                            Decline
+                          <button
+                            onClick={() => handleInterestResponse(interest.id, 'ignore')}
+                            className="px-4 py-2 rounded-lg border-2 border-gray-300 text-gray-600 text-sm font-medium hover:bg-gray-50 transition-all"
+                          >
+                            Ignore
                           </button>
                           <button 
-                            onClick={() => navigate(`/member/${interest.visitor_details?.id}`)}
+                            onClick={() => navigate(`/member/${interest.sender_details?.id}`)}
                             className="px-4 py-2 rounded-lg border-2 border-primary text-primary text-sm font-medium hover:bg-primary/5 transition-all"
                           >
                             View Profile
@@ -557,17 +740,78 @@ export default function Dashboard() {
                         className="flex items-center gap-4 p-4 bg-cream rounded-xl border border-border"
                       >
                         <img
-                          src={interest.profile_picture || 'https://via.placeholder.com/56x56?text=No+Photo'}
-                          alt={interest.full_name}
+                          src={interest.recipient_details?.profile_picture || 'https://via.placeholder.com/56x56?text=No+Photo'}
+                          alt={interest.recipient_details?.full_name}
                           className="w-14 h-14 rounded-lg object-cover"
                         />
                         <div className="flex-1 min-w-0">
-                          <h4 className="font-semibold text-primary">{interest.full_name}</h4>
-                          <p className="text-text/60 text-sm">{interest.age ? `${interest.age} yrs` : ''} • 📍 {interest.location || 'Location not specified'}</p>
+                          <h4 className="font-semibold text-primary">{interest.recipient_details?.full_name}</h4>
+                          <p className="text-text/60 text-sm">{interest.recipient_details?.age ? `${interest.recipient_details.age} yrs` : ''} • 📍 {interest.recipient_details?.location || 'Location not specified'}</p>
                         </div>
-                        <span className="px-3 py-1 rounded-full text-xs font-medium bg-gold/20 text-gold-dark">
-                          Sent
+                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                          interest.status === 'accepted'
+                            ? 'bg-green-100 text-green-700'
+                            : interest.status === 'withdrawn'
+                              ? 'bg-gray-100 text-gray-600'
+                              : interest.status === 'ignored'
+                                ? 'bg-red-100 text-red-700'
+                                : 'bg-gold/20 text-gold-dark'
+                        }`}>
+                          {interest.status === 'accepted'
+                            ? 'Mutual match'
+                            : interest.status === 'withdrawn'
+                              ? 'Withdrawn'
+                              : interest.status === 'ignored'
+                                ? 'Not accepted'
+                                : 'Awaiting response'}
                         </span>
+                        {interest.status === 'pending' && (
+                          <button
+                            onClick={() => handleWithdrawInterest(interest.id)}
+                            className="px-3 py-2 rounded-lg border border-border text-sm text-text/70 hover:bg-white"
+                          >
+                            Withdraw
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'mutual' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {mutualMatches.length === 0 ? (
+                    <div className="col-span-2 text-center py-12 text-text/60">
+                      <p className="text-lg font-medium">No mutual matches yet</p>
+                      <p className="text-sm mt-1">When you accept an interest request, the match will appear here.</p>
+                    </div>
+                  ) : (
+                    mutualMatches.map((profile) => (
+                      <div key={profile.id} className="flex items-center gap-4 p-4 bg-green-50 rounded-xl border border-green-100">
+                        <img
+                          src={profile.profile_picture || 'https://via.placeholder.com/64x64?text=No+Photo'}
+                          alt={profile.full_name}
+                          className="w-16 h-16 rounded-lg object-cover"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-semibold text-primary">{profile.full_name}</h4>
+                          <p className="text-text/60 text-sm">📍 {profile.location || 'Location not specified'}</p>
+                          <span className="text-xs font-medium text-green-700">Mutual interest</span>
+                        </div>
+                        <button
+                          onClick={() => navigate(`/member/${profile.id}`)}
+                          className="px-4 py-2 rounded-lg border-2 border-primary text-primary text-sm font-medium hover:bg-primary/5 transition-all"
+                        >
+                          View Profile
+                        </button>
+                        <button
+                          onClick={() => handleToggleShortlist(profile.id)}
+                          disabled={Boolean(shortlistUpdating[profile.id])}
+                          className="px-4 py-2 rounded-lg border border-gold text-primary text-sm font-medium hover:bg-red-50 disabled:opacity-60"
+                        >
+                          {shortlistUpdating[profile.id] ? 'Updating...' : 'Remove Shortlist'}
+                        </button>
                       </div>
                     ))
                   )}
@@ -585,7 +829,7 @@ export default function Dashboard() {
                     shortlisted.map((profile) => (
                       <div
                         key={profile.id}
-                        className="flex items-center gap-4 p-4 bg-cream rounded-xl border border-border hover:shadow-md transition-all"
+                        className="flex flex-wrap items-center gap-4 p-4 bg-cream rounded-xl border border-border hover:shadow-md transition-all"
                       >
                         <img
                           src={profile.profile_picture || 'https://via.placeholder.com/64x64?text=No+Photo'}
@@ -784,18 +1028,46 @@ export default function Dashboard() {
                                 <p className="text-text/60 text-sm mt-1">{match.age ? `${match.age} yrs` : ''} {match.height ? `• ${match.height}` : ''} {match.cast ? `• ${match.cast}` : ''}</p>
                                 <p className="text-text/50 text-sm mt-1">{match.education} {match.profession ? `• ${match.profession}` : ''}</p>
                                 <p className="text-text/50 text-sm mt-1">📍 {match.location || 'Location not specified'}</p>
-                                <div className="flex gap-2 mt-3">
-                                  <button 
-                                    onClick={() => navigate(`/member/${match.id}`)}
-                                    className="flex-1 py-2 px-3 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-dark transition-all"
+                                <div className="flex flex-col gap-2 mt-3">
+                                  <div className="flex gap-2">
+                                    <button
+                                      onClick={() => navigate(`/member/${match.id}`)}
+                                      className="flex-1 py-2 px-3 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-dark transition-all"
+                                    >
+                                      View Profile
+                                    </button>
+                                    <button
+                                      onClick={() => handleExpressInterest(match.id)}
+                                      disabled={interestsSent.some((interest) => (
+                                        interest.recipient_details?.id === match.id
+                                        && ['pending', 'accepted'].includes(interest.status)
+                                      ))}
+                                      className="flex-1 py-2 px-3 rounded-lg border-2 border-primary text-primary text-sm font-medium hover:bg-primary/5 transition-all disabled:opacity-60"
+                                    >
+                                      {interestsSent.some((interest) => interest.recipient_details?.id === match.id && interest.status === 'accepted')
+                                        ? 'Mutual Interest'
+                                        : interestsSent.some((interest) => interest.recipient_details?.id === match.id && interest.status === 'pending')
+                                          ? 'Interest Sent'
+                                          : interestsSent.some((interest) => interest.recipient_details?.id === match.id && interest.status === 'ignored')
+                                            ? 'Express Interest Again'
+                                            : 'Express Interest'}
+                                    </button>
+                                  </div>
+                                  <button
+                                    onClick={() => handleToggleShortlist(match.id)}
+                                    disabled={Boolean(shortlistUpdating[match.id])}
+                                    aria-pressed={isShortlisted(match.id)}
+                                    className={`w-full py-2 px-3 rounded-lg border text-sm font-medium transition-all disabled:opacity-60 ${
+                                      isShortlisted(match.id)
+                                        ? 'border-gold bg-gold/10 text-primary hover:bg-red-50'
+                                        : 'border-border text-text/70 hover:bg-white'
+                                    }`}
                                   >
-                                    View Profile
-                                  </button>
-                                  <button 
-                                    onClick={() => handleExpressInterest(match.id)}
-                                    className="flex-1 py-2 px-3 rounded-lg border-2 border-primary text-primary text-sm font-medium hover:bg-primary/5 transition-all"
-                                  >
-                                    Express Interest
+                                    {shortlistUpdating[match.id]
+                                      ? 'Updating...'
+                                      : isShortlisted(match.id)
+                                        ? 'Remove Shortlist'
+                                        : 'Add to Shortlist'}
                                   </button>
                                 </div>
                               </div>
@@ -825,24 +1097,29 @@ export default function Dashboard() {
             <div className="mb-4">
               <div className="flex justify-between text-sm mb-1">
                 <span className="text-text/60">Completion</span>
-                <span className="font-semibold text-primary">85%</span>
+                <span className="font-semibold text-primary">{profileCompletion.percentage}%</span>
               </div>
               <div className="h-2 bg-cream rounded-full overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-primary to-gold rounded-full" style={{ width: '85%' }} />
+                <div
+                  className="h-full bg-gradient-to-r from-primary to-gold rounded-full transition-all"
+                  style={{ width: `${profileCompletion.percentage}%` }}
+                />
               </div>
             </div>
             <div className="space-y-2 text-sm">
-              <div className="flex items-center gap-2 text-green-600">✅ Basic Info Complete</div>
-              <div className="flex items-center gap-2 text-green-600">✅ Photos Uploaded (3/5)</div>
-              <div className="flex items-center gap-2 text-green-600">✅ Education & Career</div>
-              <div className="flex items-center gap-2 text-green-600">✅ Family Details</div>
-              <div className="flex items-center gap-2 text-gold">⏳ Partner Preferences</div>
-              <div className="flex items-center gap-2 text-gray-400">⭕ Horoscope Details</div>
-              <div className="flex items-center gap-2 text-gray-400">⭕ ID Verification</div>
+              {profileCompletion.sections.map((section) => (
+                <div key={section.label} className="flex items-start gap-2">
+                  <span className={section.progress === 1 ? 'text-green-600' : section.progress > 0 ? 'text-gold' : 'text-gray-400'}>
+                    {section.progress === 1 ? '✅' : section.progress > 0 ? '⏳' : '⭕'}
+                  </span>
+                  <span className="flex-1 font-medium text-text/80">{section.label}</span>
+                  <span className="text-right text-xs text-text/60">{section.detail}</span>
+                </div>
+              ))}
             </div>
-            <button className="w-full mt-4 py-2.5 rounded-lg border-2 border-primary text-primary font-medium hover:bg-primary/5 transition-all">
+            <Link to="/profile" className="block w-full mt-4 py-2.5 text-center rounded-lg border-2 border-primary text-primary font-medium hover:bg-primary/5 transition-all">
               Complete Profile
-            </button>
+            </Link>
           </div>
 
           {/* Quick Stats */}
@@ -871,7 +1148,20 @@ export default function Dashboard() {
           {/* Membership Status */}
           <div className="bg-gradient-to-br from-primary to-primary-dark rounded-2xl p-6 text-white">
             <h3 className="font-serif font-bold text-xl mb-2">💎 Premium Member</h3>
-            <p className="text-primary-light mb-4">Your membership is active until <strong>March 15, 2025</strong></p>
+            <p className="text-primary-light mb-4">
+              {membershipExpiry ? (
+                <>
+                  {membershipExpiry.daysRemaining >= 0 ? 'Your membership is active until ' : 'Your membership expired on '}
+                  <strong>{membershipExpiry.date}</strong>
+                  {' '}
+                  ({membershipExpiry.daysRemaining >= 0
+                    ? `${membershipExpiry.daysRemaining} days left`
+                    : `${Math.abs(membershipExpiry.daysRemaining)} days ago`})
+                </>
+              ) : (
+                'Your membership is active. No expiry date is available.'
+              )}
+            </p>
             <div className="space-y-2 text-sm text-primary-light">
               <div className="flex justify-between"><span>Unlimited Profile Views</span><span>✅</span></div>
               <div className="flex justify-between"><span>Unlimited Interests</span><span>✅</span></div>

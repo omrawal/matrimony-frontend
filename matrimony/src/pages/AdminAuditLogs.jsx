@@ -84,6 +84,21 @@ export default function AdminAuditLogs() {
     profile_renewed: 'Profile renewed',
     profile_shortlisted: 'Profile shortlisted',
     profile_unshortlisted: 'Profile removed from shortlist',
+    profile_edited_by_admin: 'Profile edited by admin/staff',
+    profile_deleted: 'Profile deleted',
+    profile_photo_uploaded: 'Profile photo uploaded',
+    profile_photo_deleted: 'Profile photo deleted',
+    profile_picture_changed: 'Profile picture changed',
+    profile_photo_approved: 'Profile photo approved',
+    profile_photo_rejected: 'Profile photo rejected',
+    profile_photo_moved_to_id_proof: 'Photo moved to ID proofs',
+    id_proof_uploaded: 'ID proof uploaded',
+    id_proof_submitted: 'ID proof submitted for review',
+    id_proof_deleted: 'ID proof deleted',
+    interest_sent: 'Interest sent',
+    interest_accepted: 'Interest accepted · mutual match created',
+    interest_ignored: 'Interest request quietly ignored',
+    interest_withdrawn: 'Interest request withdrawn',
     legacy_shortlist: 'Shortlist activity (older entry)',
   };
 
@@ -92,6 +107,20 @@ export default function AdminAuditLogs() {
       return eventLabels.legacy_shortlist;
     }
     return eventLabels[log.metadata?.event_type];
+  };
+
+  const getTargetResourceLabel = (log) => {
+    const targetId = log.metadata?.target_user_id
+      || (['profile', 'contact', 'shortlist'].includes(log.resource_type) ? log.resource_id : null);
+    if (!targetId && !log.target_label) {
+      return `${log.resource_type}: ${log.resource_id}`;
+    }
+
+    const targetName = log.target_label || log.resource_repr || 'Profile';
+    if (['profile', 'contact', 'shortlist', 'verification', 'renewal'].includes(log.resource_type)) {
+      return `${targetName} (ID ${targetId || log.resource_id})`;
+    }
+    return `${targetName} (Profile ID ${targetId}; ${log.resource_type} ID ${log.resource_id})`;
   };
 
   if (loading) {
@@ -120,7 +149,7 @@ export default function AdminAuditLogs() {
                 onChange={(e) => handleFilterChange('scope', e.target.value)}
                 className="w-full p-2 border border-border rounded-lg text-sm"
               >
-                <option value="milestones">Profile milestones</option>
+                <option value="milestones">Profile activity</option>
                 <option value="all">All system logs</option>
               </select>
             </div>
@@ -132,7 +161,7 @@ export default function AdminAuditLogs() {
                 disabled={filters.scope === 'all'}
                 className="w-full p-2 border border-border rounded-lg text-sm disabled:bg-gray-100"
               >
-                <option value="">All profile milestones</option>
+                <option value="">All profile activity</option>
                 {Object.entries(eventLabels).map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
@@ -257,15 +286,7 @@ export default function AdminAuditLogs() {
                             {log.action}
                           </span>
                         </td>
-                        <td className="p-3 text-sm text-text/70">
-                          {log.metadata?.event_type === 'profile_view'
-                            || log.metadata?.event_type === 'contact_view'
-                            || log.metadata?.event_type === 'profile_shortlisted'
-                            || log.metadata?.event_type === 'profile_unshortlisted'
-                            || log.resource_type === 'shortlist'
-                            ? `${log.target_label || log.resource_repr || 'Profile'} (ID ${log.resource_id})`
-                            : `${log.resource_type}: ${log.resource_id}`}
-                        </td>
+                        <td className="p-3 text-sm text-text/70">{getTargetResourceLabel(log)}</td>
                         <td className="p-3 text-sm text-text/50 max-w-xs truncate">
                           {getEventLabel(log) || log.resource_repr || JSON.stringify(log.changes)}
                         </td>

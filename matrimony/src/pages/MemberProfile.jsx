@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { API_URL } from '../utils/api';
@@ -19,13 +19,8 @@ export default function MemberProfile() {
   // --- SHORTLIST STATE ---
   const [isShortlisted, setIsShortlisted] = useState(false);
   const [loadingShortlist, setLoadingShortlist] = useState(false);
-
-  // Initialize shortlist state from member data
-  useEffect(() => {
-    if (member) {
-      setIsShortlisted(member.is_shortlisted || false);
-    }
-  }, [member]);
+  const [interestStatus, setInterestStatus] = useState('none');
+  const [loadingInterest, setLoadingInterest] = useState(false);
 
   useEffect(() => {
     const fetchMemberProfile = async () => {
@@ -35,6 +30,11 @@ export default function MemberProfile() {
           headers: { Authorization: `Token ${token}` }
         });
         setMember(response.data);
+        setIsShortlisted(response.data.is_shortlisted || false);
+        const interestResponse = await axios.get(`${API_URL}/users/${id}/interest/`, {
+          headers: { Authorization: `Token ${token}` }
+        });
+        setInterestStatus(interestResponse.data.status);
       } catch (err) {
         console.error("Failed fetching member details", err);
       } finally {
@@ -87,6 +87,22 @@ export default function MemberProfile() {
     }
   };
 
+  const handleExpressInterest = async () => {
+    setLoadingInterest(true);
+    const token = localStorage.getItem('token');
+    try {
+      const response = await axios.post(`${API_URL}/users/${id}/interest/`, {}, {
+        headers: { Authorization: `Token ${token}` }
+      });
+      setInterestStatus(response.data.status);
+    } catch (err) {
+      alert(err.response?.data?.detail || 'Could not express interest. Please try again.');
+      console.error("Interest request error:", err);
+    } finally {
+      setLoadingInterest(false);
+    }
+  };
+
   if (loading) return (
     <div className="flex justify-center py-24">
       <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
@@ -129,23 +145,39 @@ export default function MemberProfile() {
           <p className="text-xs text-text/50">📍 Residing in {member.location || 'N/A'}</p>
         </div>
 
-        <div className="flex sm:flex-col gap-3 w-full sm:w-auto">
+        <div className="flex flex-col gap-3 w-full sm:w-auto">
           <button
             onClick={fetchContactDetails}
-            className="flex-1 sm:w-48 py-3 px-4 bg-primary hover:bg-primary-dark text-white rounded-lg text-xs font-bold uppercase tracking-wider transition-colors shadow-sm"
+            className="w-full sm:w-48 py-3 px-4 bg-primary hover:bg-primary-dark text-white rounded-lg text-xs font-bold uppercase tracking-wider transition-colors shadow-sm"
           >
             📞 View Contact Details
           </button>
           <button 
             onClick={handleShortlist}
             disabled={loadingShortlist}
-            className={`flex-1 sm:w-48 py-2.5 px-4 rounded-lg text-xs font-medium transition-colors ${
+            aria-pressed={isShortlisted}
+            className={`w-full sm:w-48 py-2.5 px-4 rounded-lg text-xs font-medium transition-colors ${
               isShortlisted 
                 ? 'bg-gold/10 border border-gold text-primary hover:bg-red-50 hover:border-red-500 hover:text-red-500' 
                 : 'border border-border text-text hover:bg-cream'
             }`}
           >
-            {isShortlisted ? '★ Shortlisted' : '☆ Shortlist'}
+            {isShortlisted ? 'Remove Shortlist' : 'Add to Shortlist'}
+          </button>
+          <button
+            onClick={handleExpressInterest}
+            disabled={loadingInterest || interestStatus === 'pending' || interestStatus === 'accepted'}
+            className="w-full sm:w-48 py-2.5 px-4 rounded-lg border border-primary text-primary text-xs font-medium transition-colors disabled:opacity-60"
+          >
+            {interestStatus === 'accepted'
+              ? 'Mutual Interest'
+              : interestStatus === 'pending'
+                ? 'Interest Sent'
+                : loadingInterest
+                  ? 'Sending...'
+                  : interestStatus === 'ignored'
+                    ? 'Express Interest Again'
+                    : 'Express Interest'}
           </button>
         </div>
       </div>
