@@ -23,7 +23,10 @@ export default function AdminVerifications() {
       });
       if (res.ok) {
         const data = await res.json();
-        setVerifications(data);
+        setVerifications(data.map(user => ({
+          ...user,
+          selectedPhotos: [...user.profile_photos],
+        })));
       }
     } catch (err) {
       console.error('Error fetching verifications:', err);
@@ -33,6 +36,12 @@ export default function AdminVerifications() {
   };
 
   const handleVerify = async (userId, action) => {
+    const user = verifications.find(item => item.id === userId);
+    if (action === 'approve' && (!user || user.selectedPhotos.length === 0)) {
+      window.alert('Select at least one profile photo to approve.');
+      return;
+    }
+
     try {
       const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
       const res = await fetch(`${API_URL}/admin/verify-user/${userId}/`, {
@@ -41,14 +50,27 @@ export default function AdminVerifications() {
           'Content-Type': 'application/json',
           Authorization: `Token ${token}`
         },
-        body: JSON.stringify({ action })
+        body: JSON.stringify({
+          action,
+          approved_photos: action === 'approve' ? user.selectedPhotos : [],
+        })
       });
-      if (res.ok) {
-        fetchVerifications();
-      }
+      if (!res.ok) throw new Error('Unable to update profile approval.');
+      fetchVerifications();
     } catch (err) {
       console.error('Error verifying user:', err);
+      window.alert(err.message || 'Unable to update profile approval.');
     }
+  };
+
+  const togglePhotoSelection = (userId, photoUrl) => {
+    setVerifications(current => current.map(user => {
+      if (user.id !== userId) return user;
+      const selectedPhotos = user.selectedPhotos.includes(photoUrl)
+        ? user.selectedPhotos.filter(url => url !== photoUrl)
+        : [...user.selectedPhotos, photoUrl];
+      return { ...user, selectedPhotos };
+    }));
   };
 
   if (loading) {
@@ -90,15 +112,16 @@ export default function AdminVerifications() {
                   <th className="text-left p-2 bg-primary text-white">Email</th>
                   <th className="text-left p-2 bg-primary text-white">BSS ID</th>
                   <th className="text-left p-2 bg-primary text-white">Submitted</th>
+                  <th className="text-left p-2 bg-primary text-white">Photos to approve</th>
                   <th className="text-left p-2 bg-primary text-white">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {verifications
                   .filter(v => 
-                    v.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    v.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    v.username.toLowerCase().includes(searchTerm.toLowerCase())
+                    (v.full_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    (v.email || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    (v.username || '').toLowerCase().includes(searchTerm.toLowerCase())
                   )
                   .map(v => (
                     <tr key={v.id} className="border-b border-border/50">
@@ -106,6 +129,26 @@ export default function AdminVerifications() {
                       <td className="p-2">{v.email}</td>
                       <td className="p-2">{v.username}</td>
                       <td className="p-2">{new Date(v.created_at).toLocaleDateString()}</td>
+                      <td className="p-2">
+                        {v.profile_photos.length ? (
+                          <div className="flex flex-wrap gap-2">
+                            {v.profile_photos.map((url, index) => (
+                              <label key={`${v.id}-${index}`} className="relative cursor-pointer">
+                                <img src={url} alt={`Profile photo ${index + 1}`} className="h-16 w-16 rounded object-cover" />
+                                <input
+                                  type="checkbox"
+                                  checked={v.selectedPhotos.includes(url)}
+                                  onChange={() => togglePhotoSelection(v.id, url)}
+                                  className="absolute left-1 top-1 h-4 w-4 accent-green-600"
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-text/50">No pending photos</span>
+                        )}
+                        <p className="mt-1 text-xs text-text/50">Checked photos are approved; unchecked photos are removed.</p>
+                      </td>
                       <td className="p-2 space-x-2">
                         <button
                           onClick={() => handleVerify(v.id, 'approve')}

@@ -8,6 +8,7 @@ export default function AdminPhotos() {
   const [loadingPhotos, setLoadingPhotos] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('pending');
+  const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
     if (isAdmin) {
@@ -17,17 +18,18 @@ export default function AdminPhotos() {
 
   const fetchPhotos = async () => {
     setLoadingPhotos(true);
+    setErrorMessage('');
     try {
       const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const res = await fetch(`${API_URL}/admin/photos/pending/`, {
+      const params = new URLSearchParams({ status: filterStatus });
+      const res = await fetch(`${API_URL}/admin/photos/pending/?${params}`, {
         headers: { Authorization: `Token ${token}` }
       });
-      if (res.ok) {
-        const data = await res.json();
-        setPhotos(data);
-      }
+      if (!res.ok) throw new Error('Failed to load photos for moderation.');
+      setPhotos(await res.json());
     } catch (err) {
       console.error('Error fetching photos:', err);
+      setErrorMessage(err.message || 'Failed to load photos for moderation.');
     } finally {
       setLoadingPhotos(false);
     }
@@ -36,18 +38,19 @@ export default function AdminPhotos() {
   const handleModerate = async (photoId, action) => {
     try {
       const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const res = await fetch(`${API_URL}/admin/photos/${photoId}/${action}/`, {
+      const res = await fetch(`${API_URL}/admin/photos/${photoId}/moderate/`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
           Authorization: `Token ${token}`
-        }
+        },
+        body: JSON.stringify({ action })
       });
-      if (res.ok) {
-        fetchPhotos();
-      }
+      if (!res.ok) throw new Error(`Failed to ${action} photo.`);
+      await fetchPhotos();
     } catch (err) {
       console.error('Error moderating photo:', err);
+      setErrorMessage(err.message || 'Failed to update photo moderation.');
     }
   };
 
@@ -86,6 +89,12 @@ export default function AdminPhotos() {
           />
         </div>
         
+        {errorMessage && (
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            {errorMessage}
+          </div>
+        )}
+
         {loadingPhotos ? (
           <div className="min-h-screen bg-cream flex items-center justify-center">
             <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
@@ -94,13 +103,13 @@ export default function AdminPhotos() {
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {photos
               .filter(p => 
-                p.user_full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                p.user_email.toLowerCase().includes(searchTerm.toLowerCase())
+                (p.user_full_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                (p.user_email || '').toLowerCase().includes(searchTerm.toLowerCase())
               )
               .map(p => (
                 <div key={p.id} className="bg-white rounded-xl border border-border overflow-hidden">
                   <img 
-                    src={p.url} 
+                    src={p.image_url} 
                     alt="User photo" 
                     className="w-full h-48 object-cover"
                   />

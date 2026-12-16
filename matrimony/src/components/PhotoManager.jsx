@@ -81,7 +81,7 @@ export default function PhotoManager({
       <div className="flex justify-between items-end">
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Your Photos</h3>
-          <p className="text-sm text-gray-500">Upload at least one photo. Select your favorite as your profile picture.</p>
+          <p className="text-sm text-gray-500">New photos require staff approval before appearing publicly. You may delete them or select an approved profile picture without extra approval.</p>
         </div>
         
         <input

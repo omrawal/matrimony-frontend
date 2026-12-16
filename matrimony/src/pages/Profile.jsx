@@ -177,7 +177,7 @@ export default function Profile() {
         <h1 className="text-3xl font-serif font-bold text-primary">Manage My Profile</h1>
         <div className="flex items-center gap-3">
           {/* <span className="px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium">
-            {user?.membership_status === 'premium' ? '💎 Premium' : 'Free Member'}
+            {user?.membership_status === 'premium' ? '💎 Premium' : 'Basic Member'}
           </span>
           <span className="px-3 py-1.5 rounded-full bg-gold/20 text-gold-dark text-sm font-medium">
             {user?.profile_completion || 0}% Complete
@@ -622,7 +622,7 @@ export default function Profile() {
               <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6 pb-4 border-b border-border">
                 <div>
                   <h2 className="text-xl font-serif font-bold text-primary">Photo Album</h2>
-                  <p className="text-text/60 text-sm mt-1">Manage your public photos. Set your favorite as the profile picture. Maximum 5 photos.</p>
+                  <p className="text-text/60 text-sm mt-1">New photos need staff approval before appearing publicly. You can delete photos or choose an approved profile picture without extra approval. Maximum 5 photos.</p>
                 </div>
                 <div>
                   <input type="file" accept="image/*" id="photo-upload" className="hidden" onChange={handlePhotoUpload} />
@@ -635,6 +635,7 @@ export default function Profile() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {user.album && user.album.map((url, idx) => {
                   const isProfilePic = url === user.profile_picture;
+                  const isPending = user.pending_photos?.includes(url);
                   return (
                     <div
                       key={idx}
@@ -649,9 +650,14 @@ export default function Profile() {
                           Profile Pic
                         </div>
                       )}
+                      {isPending && (
+                        <div className="absolute bottom-2 left-2 bg-amber-500 text-white text-xs font-bold px-2 py-1 rounded shadow">
+                          Awaiting approval
+                        </div>
+                      )}
 
                       <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
-                        {!isProfilePic && (
+                        {!isProfilePic && !isPending && (
                           <button
                             onClick={() => handlePhotoAction(url, 'set-profile')}
                             className="bg-white text-text text-xs font-bold px-3 py-1.5 rounded hover:bg-cream transition"

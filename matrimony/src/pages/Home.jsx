@@ -125,7 +125,7 @@ export default function Home() {
                 to="/register"
                 className="w-full sm:w-auto px-8 py-4 rounded-lg bg-primary text-white font-semibold text-lg hover:bg-primary-dark transition-all shadow-lg hover:shadow-xl"
               >
-                Register Free
+                Register
               </Link>
               <Link
                 to="/dashboard"
@@ -388,14 +388,14 @@ export default function Home() {
           </h2>
           <p className="text-primary-light text-lg lg:text-xl mb-10 max-w-2xl mx-auto leading-relaxed">
             Join Brahman Seva Samaj, trusted for 51 years, for finding your life partner.
-            Registration is free and takes just a few minutes.
+            Registration is chargeable. Fees are paid offline through Brahman Seva Samaj.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               to="/register"
               className="w-full sm:w-auto px-10 py-4 rounded-lg bg-gold text-primary font-semibold text-lg hover:bg-gold-dark transition-all shadow-lg hover:shadow-xl"
             >
-              Register Free Now
+              Start Registration
             </Link>
             <a
               href="mailto:bsskandivali@gmail.com"

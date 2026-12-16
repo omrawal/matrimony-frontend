@@ -56,7 +56,7 @@ export default function AdminCreateUser() {
       </div>
 
       <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800">
-        Admin-created profiles are auto-verified, skip approval, and get a 1-year visibility window. Add photos from the Manage User page afterwards.
+        Admin-created profiles are auto-verified and receive 180 days of visibility. Every uploaded photo still requires staff approval.
       </div>
 
       <form onSubmit={submit} className="bg-white p-6 rounded-xl shadow-sm border border-border space-y-6">

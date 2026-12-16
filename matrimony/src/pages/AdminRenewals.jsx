@@ -6,7 +6,7 @@ export default function AdminRenewals() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [renewingUser, setRenewingUser] = useState(null);
-  const [renewDays, setRenewDays] = useState(365);
+  const [renewDays, setRenewDays] = useState(180);
 
   const fetchRenewalPending = async () => {
     const token = localStorage.getItem('token');

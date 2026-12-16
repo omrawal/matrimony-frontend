@@ -9,6 +9,8 @@ export default function AdminAuditLogs() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [filters, setFilters] = useState({
+    scope: 'milestones',
+    event_type: '',
     action: '',
     resource_type: '',
     admin_user: '',
@@ -67,6 +69,26 @@ export default function AdminAuditLogs() {
     return colors[action] || 'bg-gray-100 text-gray-700';
   };
 
+  const eventLabels = {
+    profile_registered: 'Profile registered',
+    profile_view: 'Profile viewed',
+    profile_edited: 'Profile edited by user',
+    profile_approved: 'Profile approved',
+    profile_rejected: 'Profile rejected',
+    profile_visibility_changed: 'Visibility changed',
+    profile_renewed: 'Profile renewed',
+    profile_shortlisted: 'Profile shortlisted',
+    profile_unshortlisted: 'Profile removed from shortlist',
+    legacy_shortlist: 'Shortlist activity (older entry)',
+  };
+
+  const getEventLabel = (log) => {
+    if (log.resource_type === 'shortlist' && !log.metadata?.event_type) {
+      return eventLabels.legacy_shortlist;
+    }
+    return eventLabels[log.metadata?.event_type];
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-cream flex items-center justify-center">
@@ -85,7 +107,32 @@ export default function AdminAuditLogs() {
         
         {/* Filters */}
         <div className="bg-white rounded-xl border border-border p-4 mb-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-text/50 mb-1">Log View</label>
+              <select
+                value={filters.scope}
+                onChange={(e) => handleFilterChange('scope', e.target.value)}
+                className="w-full p-2 border border-border rounded-lg text-sm"
+              >
+                <option value="milestones">Profile milestones</option>
+                <option value="all">All system logs</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-text/50 mb-1">Activity</label>
+              <select
+                value={filters.event_type}
+                onChange={(e) => handleFilterChange('event_type', e.target.value)}
+                disabled={filters.scope === 'all'}
+                className="w-full p-2 border border-border rounded-lg text-sm disabled:bg-gray-100"
+              >
+                <option value="">All profile milestones</option>
+                {Object.entries(eventLabels).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </div>
             <div>
               <label className="block text-xs font-medium text-text/50 mb-1">Action</label>
               <select
@@ -117,7 +164,7 @@ export default function AdminAuditLogs() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-text/50 mb-1">Admin User</label>
+              <label className="block text-xs font-medium text-text/50 mb-1">Actor</label>
               <input
                 type="text"
                 placeholder="Username"
@@ -169,9 +216,9 @@ export default function AdminAuditLogs() {
                 <thead>
                   <tr className="bg-primary text-white">
                     <th className="text-left p-3">Timestamp</th>
-                    <th className="text-left p-3">Admin User</th>
+                    <th className="text-left p-3">Actor / Visitor</th>
                     <th className="text-left p-3">Action</th>
-                    <th className="text-left p-3">Resource</th>
+                    <th className="text-left p-3">Target / Resource</th>
                     <th className="text-left p-3">Details</th>
                     <th className="text-left p-3">IP Address</th>
                   </tr>
@@ -194,7 +241,9 @@ export default function AdminAuditLogs() {
                           })}
                         </td>
                         <td className="p-3 text-sm font-medium text-text/70">
-                          {log.admin_user_name || 'System'}
+                          {log.metadata?.event_type === 'profile_view'
+                            ? `Visitor: ${log.actor_display_name || log.admin_user_name || 'Unknown'}`
+                            : `${log.actor_label || 'System'} · ${log.actor_display_name || log.admin_user_name || 'System'}`}
                         </td>
                         <td className="p-3">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${formatAction(log.action)}`}>
@@ -202,10 +251,15 @@ export default function AdminAuditLogs() {
                           </span>
                         </td>
                         <td className="p-3 text-sm text-text/70">
-                          {log.resource_type}: {log.resource_id}
+                          {log.metadata?.event_type === 'profile_view'
+                            || log.metadata?.event_type === 'profile_shortlisted'
+                            || log.metadata?.event_type === 'profile_unshortlisted'
+                            || log.resource_type === 'shortlist'
+                            ? `${log.target_label || log.resource_repr || 'Profile'} (ID ${log.resource_id})`
+                            : `${log.resource_type}: ${log.resource_id}`}
                         </td>
                         <td className="p-3 text-sm text-text/50 max-w-xs truncate">
-                          {log.resource_repr || JSON.stringify(log.changes)}
+                          {getEventLabel(log) || log.resource_repr || JSON.stringify(log.changes)}
                         </td>
                         <td className="p-3 text-sm text-text/50 font-mono">
                           {log.ip_address || 'N/A'}

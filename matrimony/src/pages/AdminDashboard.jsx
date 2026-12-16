@@ -5,6 +5,7 @@ import { API_URL } from '../utils/api';
 
 export default function AdminDashboard() {
   const [pendingUsers, setPendingUsers] = useState([]);
+  const [pendingPhotoCount, setPendingPhotoCount] = useState(0);
   const [renewalCount, setRenewalCount] = useState(0);
   const [isDownloading, setIsDownloading] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -13,7 +14,7 @@ export default function AdminDashboard() {
   const [lightboxImg, setLightboxImg] = useState(null);
 
   const fetchPendingUsers = async () => {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
     try {
       const res = await axios.get(`${API_URL}/admin/pending-verifications/`, {
         headers: { Authorization: `Token ${token}` }
@@ -36,10 +37,11 @@ export default function AdminDashboard() {
   useEffect(() => {
     fetchPendingUsers();
     fetchRenewalCount();
+    fetchPendingPhotoCount();
   }, []);
 
   const fetchRenewalCount = async () => {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
     try {
       const res = await axios.get(`${API_URL}/admin/renewal-pending/`, {
         headers: { Authorization: `Token ${token}` }
@@ -50,10 +52,22 @@ export default function AdminDashboard() {
     }
   };
 
+  const fetchPendingPhotoCount = async () => {
+    const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
+    try {
+      const res = await axios.get(`${API_URL}/admin/photos/pending/`, {
+        headers: { Authorization: `Token ${token}` }
+      });
+      setPendingPhotoCount(res.data.length);
+    } catch (err) {
+      console.error('Failed to fetch pending photo count', err);
+    }
+  };
+
   const handleDownloadPdf = async () => {
     setIsDownloading(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
       const res = await axios.get(`${API_URL}/admin/export-pdf/`, {
         headers: { Authorization: `Token ${token}` },
         responseType: 'blob',
@@ -99,7 +113,7 @@ export default function AdminDashboard() {
       return;
     }
 
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
     try {
       await axios.post(`${API_URL}/admin/verify-user/${user.id}/`, { 
         action: action,
@@ -155,7 +169,7 @@ export default function AdminDashboard() {
       </div>
       
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
         <div className="bg-white rounded-xl shadow-sm border border-border p-6">
           <div className="text-sm text-text/60 mb-2">Pending Verifications</div>
           <div className="text-3xl font-serif font-bold text-primary">{pendingUsers.length}</div>
@@ -165,6 +179,11 @@ export default function AdminDashboard() {
           <div className="text-sm text-text/60 mb-2">Renewal Pending</div>
           <div className="text-3xl font-serif font-bold text-gold">{renewalCount}</div>
           <Link to="/admin/renewals" className="text-xs text-primary hover:text-primary-dark mt-2 inline-block">Manage Renewals →</Link>
+        </div>
+        <div className="bg-white rounded-xl shadow-sm border border-border p-6">
+          <div className="text-sm text-text/60 mb-2">Photos Awaiting Approval</div>
+          <div className="text-3xl font-serif font-bold text-primary">{pendingPhotoCount}</div>
+          <Link to="/admin/photos" className="text-xs text-primary hover:text-primary-dark mt-2 inline-block">Review Photos →</Link>
         </div>
         <div className="bg-white rounded-xl shadow-sm border border-border p-6">
           <div className="text-sm text-text/60 mb-2">Quick Actions</div>

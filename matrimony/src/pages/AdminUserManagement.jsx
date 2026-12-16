@@ -3,6 +3,19 @@ import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { API_URL } from '../utils/api';
 
+const editableFields = [
+  'first_name', 'last_name', 'phone_number', 'email', 'date_of_birth', 'gender',
+  'height', 'weight', 'complexion', 'cast', 'location', 'education', 'profession',
+  'bio', 'preferences', 'pref_age_min', 'pref_age_max', 'pref_location', 'pref_cast',
+  'time_of_birth', 'place_of_birth', 'astrology', 'diet', 'drink', 'mother_name',
+  'father_name', 'mother_occupation', 'father_occupation', 'siblings', 'family_type',
+  'family_values', 'family_location', 'mother_tongue', 'mother_contact',
+  'father_contact', 'address', 'body_type', 'marital_status', 'manglik', 'shani',
+];
+
+const textAreaFields = new Set(['bio', 'preferences', 'address']);
+const numberFields = new Set(['weight', 'pref_age_min', 'pref_age_max']);
+
 export default function AdminUserManagement() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -40,14 +53,10 @@ export default function AdminUserManagement() {
 
   const openEditor = (user) => {
     setEditingUser(user);
-    setFormData({
-      first_name: user.first_name, last_name: user.last_name, email: user.email, phone_number: user.phone_number,
-      cast: user.cast, location: user.location, bio: user.bio, is_hidden: user.is_hidden,
-      education: user.education, profession: user.profession,
-      height: user.height, weight: user.weight, complexion: user.complexion,
-      time_of_birth: user.time_of_birth, place_of_birth: user.place_of_birth, astrology: user.astrology,
-      diet: user.diet, drink: user.drink, mother_name: user.mother_name, father_name: user.father_name
-    });
+    setFormData(Object.fromEntries([
+      ...editableFields.map(field => [field, user[field] ?? '']),
+      ['is_hidden', user.is_hidden],
+    ]));
   };
 
     const handleDownloadPdf = async () => {
@@ -291,21 +300,41 @@ export default function AdminUserManagement() {
           {/* Form Structure - Multi-column fallback layouts */}
           <form onSubmit={handleSaveUser} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {['first_name', 'last_name', 'phone_number', 'email', 'location', 'cast', 'education', 'profession', 'height', 'weight', 'complexion', 'time_of_birth', 'place_of_birth', 'astrology', 'diet', 'drink', 'mother_name', 'father_name'].map(field => (
+              {editableFields.map(field => (
                 <div key={field}>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-text/50 mb-1">{field.replace(/_/g, ' ')}</label>
-                  <input
-                    type="text" name={field}
-                    value={formData[field] || ''}
-                    onChange={handleInputChange}
-                    className="w-full p-2 border border-border rounded-lg bg-cream dark:bg-primary-dark dark:border-gray-700 dark:text-white focus:outline-primary focus:ring-2 focus:ring-primary text-sm"
-                  />
+                  {textAreaFields.has(field) ? (
+                    <textarea
+                      name={field}
+                      value={formData[field] || ''}
+                      onChange={handleInputChange}
+                      rows={field === 'address' ? 2 : 3}
+                      className="w-full p-2 border border-border rounded-lg bg-cream dark:bg-primary-dark dark:border-gray-700 dark:text-white focus:outline-primary focus:ring-2 focus:ring-primary text-sm"
+                    />
+                  ) : field === 'gender' || field === 'complexion' ? (
+                    <select
+                      name={field}
+                      value={formData[field] || ''}
+                      onChange={handleInputChange}
+                      className="w-full p-2 border border-border rounded-lg bg-cream dark:bg-primary-dark dark:border-gray-700 dark:text-white focus:outline-primary focus:ring-2 focus:ring-primary text-sm"
+                    >
+                      <option value="">Not specified</option>
+                      {(field === 'gender'
+                        ? [['male', 'Male'], ['female', 'Female']]
+                        : [['Fair', 'Fair'], ['Wheatish', 'Wheatish'], ['Dusky', 'Dusky'], ['Dark', 'Dark']]
+                      ).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  ) : (
+                    <input
+                      type={field === 'date_of_birth' ? 'date' : field === 'time_of_birth' ? 'time' : numberFields.has(field) ? 'number' : 'text'}
+                      name={field}
+                      value={formData[field] || ''}
+                      onChange={handleInputChange}
+                      className="w-full p-2 border border-border rounded-lg bg-cream dark:bg-primary-dark dark:border-gray-700 dark:text-white focus:outline-primary focus:ring-2 focus:ring-primary text-sm"
+                    />
+                  )}
                 </div>
               ))}
-              <div className="md:col-span-3">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-text/50 mb-1">Bio</label>
-                <textarea name="bio" value={formData.bio || ''} onChange={handleInputChange} rows="2" className="w-full p-2 border border-border rounded-lg bg-cream dark:bg-primary-dark dark:border-gray-700 dark:text-white text-sm" />
-              </div>
             </div>
             <div className="flex justify-end">
               <button type="submit" disabled={isSaving} className="px-6 py-2 bg-primary text-white font-bold rounded-lg hover:bg-primary-dark transition-all disabled:opacity-50">{isSaving ? 'Saving...' : 'Save Master Record'}</button>
@@ -317,6 +346,7 @@ export default function AdminUserManagement() {
         <div className="bg-white rounded-xl shadow-sm border border-border p-4 sm:p-6 mt-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4 mb-6 border-border">
             <h3 className="text-lg font-serif font-bold text-primary">Manage Photos</h3>
+            <p className="text-xs text-text/50">New uploads remain private until approved by staff.</p>
             <div>
               <input type="file" accept="image/*" id="admin-photo-upload" className="hidden" onChange={handleAdminPhotoUpload} />
               <label htmlFor="admin-photo-upload" className="cursor-pointer inline-flex items-center justify-center w-full sm:w-auto px-4 py-2 bg-primary text-white text-sm font-bold rounded-lg hover:bg-primary-dark transition-colors shadow">
@@ -329,14 +359,16 @@ export default function AdminUserManagement() {
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             {editingUser.album && editingUser.album.map((url, idx) => {
               const isProfilePic = url === editingUser.profile_picture;
+              const isPending = editingUser.pending_photos?.includes(url);
               return (
                 <div key={idx} className={`relative group aspect-square rounded-xl overflow-hidden border-4 transition-all ${isProfilePic ? 'border-primary' : 'border-border'}`}>
                   <img src={url} alt="User Album" className="w-full h-full object-cover" />
                   {isProfilePic && <span className="absolute top-2 left-2 bg-primary text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">Main Pic</span>}
+                  {isPending && <span className="absolute bottom-2 left-2 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">Pending Approval</span>}
 
                   {/* Overlay Interaction Layer */}
                   <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex flex-col justify-center items-center gap-2 transition-opacity duration-200">
-                    {!isProfilePic && (
+                    {!isProfilePic && !isPending && (
                       <button onClick={() => handlePhotoAction(url, 'set-profile')} className="text-xs bg-white text-text font-bold px-3 py-1.5 rounded shadow hover:bg-cream transition">Set Main</button>
                     )}
                     <button onClick={() => handlePhotoAction(url, 'move-to-id-proof')} className="text-xs bg-amber-500 text-white font-bold px-3 py-1.5 rounded shadow hover:bg-amber-600 transition">Move to ID Proof</button>

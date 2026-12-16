@@ -155,7 +155,7 @@ export default function Register() {
           <p className="text-sm text-primary font-medium tracking-wide">Join our community</p>
           <h1 className="text-3xl font-serif font-semibold text-primary">Create your profile in minutes.</h1>
           <p className="text-sm text-text/60 max-w-xl">
-            Provide your details below and we’ll match you with compatible prospects.
+            Registration is chargeable, with fees paid offline through Brahman Seva Samaj. Provide your details below to get started.
           </p>
         </div>
 
