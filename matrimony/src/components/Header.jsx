@@ -51,17 +51,17 @@ export default function Header() {
       {/* Main Navigation - matches template-2-traditional-elegant.html design */}
       <nav className="relative">
         <div className="container">
-          <div className="flex items-center justify-between h-18 lg:h-20">
+          <div className="flex items-center justify-between gap-2 h-18 lg:h-20">
             {/* Logo - gold gradient circle with B symbol */}
-            <Link to={isAdminRoute ? "/admin" : "/dashboard"} className="flex items-center gap-3 flex-shrink-0">
-              <div className="w-12 h-12 lg:w-14 lg:h-14 gold-gradient rounded-2xl flex items-center justify-center shadow-lg">
+            <Link to={isAdminRoute ? "/admin" : "/dashboard"} className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 shrink-0 gold-gradient rounded-2xl flex items-center justify-center shadow-lg">
                 <svg className="w-7 h-7 lg:w-8 lg:h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                 </svg>
               </div>
-              <div>
-                <span className="font-serif text-xl lg:text-2xl font-semibold text-primary">Brahman Seva Samaj</span>
-                <p className="text-gold text-xs tracking-widest uppercase font-medium">51st Year • Since 1974</p>
+              <div className="min-w-0">
+                <span className="block truncate font-serif text-sm min-[360px]:text-base sm:text-xl lg:text-2xl font-semibold text-primary">Brahman Seva Samaj</span>
+                <p className="hidden sm:block text-gold text-xs tracking-widest uppercase font-medium">51st Year • Since 1974</p>
               </div>
             </Link>
 
@@ -108,7 +108,7 @@ export default function Header() {
             </div>
 
             {/* Actions - right side */}
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-3">
               <ThemeToggle />
               <button
                 onClick={handleLogout}

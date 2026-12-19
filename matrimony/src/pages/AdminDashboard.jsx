@@ -229,17 +229,17 @@ export default function AdminDashboard() {
                   <p className="text-text/60 text-sm capitalize">Gender: {user.gender}</p>
                 </div>
                 
-                <div className="flex gap-3 pt-4">
+                <div className="flex flex-wrap gap-3 pt-4">
                   <Link
                     to={`/admin/verifications?review=${encodeURIComponent(user.id)}`}
-                    className="flex-1 rounded-lg border border-primary py-2 text-center font-semibold text-primary transition hover:bg-primary/5"
+                    className="min-w-32 flex-1 rounded-lg border border-primary py-2 text-center font-semibold text-primary transition hover:bg-primary/5"
                   >
                     Review Details
                   </Link>
                   {hasPermission('verifications.approve') && (
                     <button
                       onClick={() => handleAction(user, 'approve')}
-                      className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg font-semibold transition"
+                      className="min-w-32 flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg font-semibold transition"
                     >
                       Approve Selected
                     </button>
@@ -247,7 +247,7 @@ export default function AdminDashboard() {
                   {hasPermission('verifications.reject') && (
                     <button
                       onClick={() => handleAction(user, 'reject')}
-                      className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg font-semibold transition"
+                      className="min-w-32 flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg font-semibold transition"
                     >
                       Reject
                     </button>

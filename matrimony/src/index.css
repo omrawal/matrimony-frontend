@@ -204,6 +204,14 @@ html.dark .app-select__indicator-separator {
   background-color: #4b5563 !important;
 }
 
+@media (max-width: 639px) {
+  button,
+  input:not([type='checkbox']):not([type='radio']),
+  select {
+    min-height: 44px;
+  }
+}
+
 .font-serif {
   font-family: 'Cormorant Garamond', serif;
 }
