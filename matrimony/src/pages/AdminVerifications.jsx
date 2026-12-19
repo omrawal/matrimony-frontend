@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAdminAuth, usePermissions } from '../hooks/usePermissions';
 import AdminIdProofImage from '../components/AdminIdProofImage';
 import { API_URL } from '../utils/api';
@@ -69,6 +70,7 @@ const detailGroups = [
 const numberFields = new Set(['weight', 'pref_age_min', 'pref_age_max']);
 
 export default function AdminVerifications() {
+  const [searchParams] = useSearchParams();
   const { isAdmin, loading: authLoading } = useAdminAuth();
   const { hasPermission, loading: permissionsLoading } = usePermissions();
   const [verifications, setVerifications] = useState([]);
@@ -82,6 +84,13 @@ export default function AdminVerifications() {
   const canApprove = hasPermission('verifications.approve');
   const canReject = hasPermission('verifications.reject');
 
+  const openReview = useCallback((user) => {
+    setReviewUser(user);
+    setDetails(Object.fromEntries(
+      detailGroups.flatMap(group => group.fields.map(([field]) => [field, user[field] ?? '']))
+    ));
+  }, []);
+
   useEffect(() => {
     if (authLoading || permissionsLoading) return;
     if (isAdmin && canView) {
@@ -90,6 +99,13 @@ export default function AdminVerifications() {
       setLoadingVerifications(false);
     }
   }, [isAdmin, authLoading, permissionsLoading, canView]);
+
+  useEffect(() => {
+    const reviewId = searchParams.get('review');
+    if (!reviewId || loadingVerifications) return;
+    const user = verifications.find(candidate => String(candidate.id) === reviewId);
+    if (user) openReview(user);
+  }, [loadingVerifications, openReview, searchParams, verifications]);
 
   const fetchVerifications = async () => {
     setLoadingVerifications(true);
@@ -110,13 +126,6 @@ export default function AdminVerifications() {
     } finally {
       setLoadingVerifications(false);
     }
-  };
-
-  const openReview = (user) => {
-    setReviewUser(user);
-    setDetails(Object.fromEntries(
-      detailGroups.flatMap(group => group.fields.map(([field]) => [field, user[field] ?? '']))
-    ));
   };
 
   const handleVerify = async (action) => {

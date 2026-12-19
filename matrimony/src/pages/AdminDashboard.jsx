@@ -230,6 +230,12 @@ export default function AdminDashboard() {
                 </div>
                 
                 <div className="flex gap-3 pt-4">
+                  <Link
+                    to={`/admin/verifications?review=${encodeURIComponent(user.id)}`}
+                    className="flex-1 rounded-lg border border-primary py-2 text-center font-semibold text-primary transition hover:bg-primary/5"
+                  >
+                    Review Details
+                  </Link>
                   {hasPermission('verifications.approve') && (
                     <button
                       onClick={() => handleAction(user, 'approve')}
