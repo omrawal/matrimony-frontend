@@ -132,9 +132,76 @@ html.dark select {
   border-color: #4b5563;
 }
 
+html.dark select option {
+  background-color: #1f2937;
+  color: #f3f4f6;
+}
+
 html.dark input::placeholder,
 html.dark textarea::placeholder {
   color: #9ca3af;
+}
+
+html.dark .app-select__control {
+  background-color: #1f2937 !important;
+  border-color: #4b5563 !important;
+  box-shadow: none !important;
+}
+
+html.dark .app-select__control:hover {
+  border-color: #9ca3af !important;
+}
+
+html.dark .app-select__control--is-focused {
+  border-color: #fdba74 !important;
+  box-shadow: 0 0 0 1px #fdba74 !important;
+}
+
+html.dark .app-select__single-value,
+html.dark .app-select__input-container,
+html.dark .app-select__input-container input.app-select__input {
+  color: #f3f4f6 !important;
+}
+
+html.dark .app-select__input-container input.app-select__input {
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html.dark .app-select__placeholder {
+  color: #9ca3af !important;
+}
+
+html.dark .app-select__menu {
+  background-color: #1f2937 !important;
+  border: 1px solid #4b5563;
+}
+
+html.dark .app-select__option {
+  background-color: #1f2937 !important;
+  color: #f3f4f6 !important;
+}
+
+html.dark .app-select__option--is-focused {
+  background-color: #374151 !important;
+}
+
+html.dark .app-select__option--is-selected {
+  background-color: #7c2d12 !important;
+  color: #fff !important;
+}
+
+html.dark .app-select__option--is-selected.app-select__option--is-focused {
+  background-color: #9a3412 !important;
+}
+
+html.dark .app-select__indicator {
+  color: #9ca3af !important;
+}
+
+html.dark .app-select__indicator-separator {
+  background-color: #4b5563 !important;
 }
 
 .font-serif {

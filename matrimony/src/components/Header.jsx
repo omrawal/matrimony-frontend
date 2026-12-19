@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
+import { PermissionGate } from './PermissionGate';
 
 export default function Header() {
   const location = useLocation();
@@ -80,10 +81,12 @@ export default function Header() {
                     Renewals
                     <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gold scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></span>
                   </Link>
-                  <Link to="/admin/create-user" className="text-text hover:text-primary transition-colors font-medium text-sm relative group">
-                    Create Profile
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gold scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></span>
-                  </Link>
+                  <PermissionGate permissions={['users.create']}>
+                    <Link to="/admin/create-user" className="text-text hover:text-primary transition-colors font-medium text-sm relative group">
+                      Create Profile
+                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-gold scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></span>
+                    </Link>
+                  </PermissionGate>
                 </>
               ) : (
                 <>
@@ -142,7 +145,9 @@ export default function Header() {
                   <Link to="/admin/verifications" className="px-4 py-3 text-text hover:bg-primary-light rounded-lg transition-colors" onClick={() => setMobileMenuOpen(false)}>Verifications</Link>
                   <Link to="/admin/users" className="px-4 py-3 text-text hover:bg-primary-light rounded-lg transition-colors" onClick={() => setMobileMenuOpen(false)}>Manage Users</Link>
                   <Link to="/admin/renewals" className="px-4 py-3 text-text hover:bg-primary-light rounded-lg transition-colors" onClick={() => setMobileMenuOpen(false)}>Renewals</Link>
-                  <Link to="/admin/create-user" className="px-4 py-3 text-text hover:bg-primary-light rounded-lg transition-colors" onClick={() => setMobileMenuOpen(false)}>Create Profile</Link>
+                  <PermissionGate permissions={['users.create']}>
+                    <Link to="/admin/create-user" className="px-4 py-3 text-text hover:bg-primary-light rounded-lg transition-colors" onClick={() => setMobileMenuOpen(false)}>Create Profile</Link>
+                  </PermissionGate>
                 </>
               ) : (
                 <>

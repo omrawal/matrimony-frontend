@@ -1,15 +1,70 @@
 import React, { useState, useEffect } from 'react';
-import { useAdminAuth } from '../hooks/usePermissions';
+import { useAdminAuth, usePermissions } from '../hooks/usePermissions';
 import { API_URL } from '../utils/api';
+
+const PERMISSION_TEMPLATES = [
+  {
+    name: 'Viewer',
+    description: 'Read profile and photo information.',
+    permissions: ['users.view', 'photos.view'],
+  },
+  {
+    name: 'Profile Approver',
+    description: 'Review and approve or reject profile verifications.',
+    permissions: ['users.view', 'verifications.view', 'verifications.approve', 'verifications.reject'],
+  },
+  {
+    name: 'Photo Approver',
+    description: 'Review and approve or reject member photos.',
+    permissions: ['users.view', 'photos.view', 'photos.approve'],
+  },
+  {
+    name: 'Profile Manager',
+    description: 'Create and edit profiles and manage their visibility.',
+    permissions: ['users.view', 'users.create', 'users.edit', 'users.renew', 'users.hide'],
+  },
+  {
+    name: 'Staff Manager',
+    description: 'Create, view, edit, and manage staff accounts and groups.',
+    permissions: [
+      'admin_users.view',
+      'admin_users.create',
+      'admin_users.edit',
+      'admin_users.delete',
+      'admin_users.assign_group',
+      'admin_users.reset_password',
+    ],
+  },
+  {
+    name: 'Group Manager',
+    description: 'Create, view, edit, clone, and delete permission groups.',
+    permissions: [
+      'admin_groups.view',
+      'admin_groups.create',
+      'admin_groups.edit',
+      'admin_groups.clone',
+      'admin_groups.delete',
+    ],
+  },
+  {
+    name: 'Analytics Viewer',
+    description: 'View analytics and audit logs.',
+    permissions: ['analytics.view', 'audit_logs.view'],
+  },
+];
 
 export default function AdminGroups() {
   const { isAdmin, loading } = useAdminAuth();
+  const { hasPermission, loading: permissionsLoading } = usePermissions();
   const [groups, setGroups] = useState([]);
   const [loadingGroups, setLoadingGroups] = useState(true);
   const [editingGroup, setEditingGroup] = useState(null);
+  const [showGroupForm, setShowGroupForm] = useState(false);
   const [formData, setFormData] = useState({ name: '', description: '', permissions: [] });
   const [availablePermissions, setAvailablePermissions] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [groupError, setGroupError] = useState('');
+  const [groupListError, setGroupListError] = useState('');
   
   // Staff user creation state
   const [showStaffModal, setShowStaffModal] = useState(false);
@@ -34,9 +89,14 @@ export default function AdminGroups() {
       if (res.ok) {
         const data = await res.json();
         setGroups(data);
+        setGroupListError('');
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setGroupListError(data.detail || data.error || 'Unable to load permission groups.');
       }
     } catch (err) {
       console.error('Error fetching groups:', err);
+      setGroupListError('Unable to load permission groups.');
     } finally {
       setLoadingGroups(false);
     }
@@ -51,14 +111,20 @@ export default function AdminGroups() {
       if (res.ok) {
         const data = await res.json();
         setAvailablePermissions(data);
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setGroupError(data.detail || data.error || 'Unable to load available permissions.');
       }
     } catch (err) {
       console.error('Error fetching permissions:', err);
+      setGroupError('Unable to load available permissions.');
     }
   };
 
   const handleCreate = () => {
     setEditingGroup(null);
+    setShowGroupForm(true);
+    setGroupError('');
     setFormData({ name: '', description: '', permissions: [] });
   };
 
@@ -110,6 +176,8 @@ export default function AdminGroups() {
 
   const handleEdit = (group) => {
     setEditingGroup(group);
+    setShowGroupForm(true);
+    setGroupError('');
     setFormData({
       name: group.name,
       description: group.description || '',
@@ -120,6 +188,7 @@ export default function AdminGroups() {
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
+    setGroupError('');
     try {
       const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
       const url = editingGroup
@@ -136,13 +205,18 @@ export default function AdminGroups() {
         body: JSON.stringify(formData)
       });
       
-      if (res.ok) {
-        fetchGroups();
-        setEditingGroup(null);
-        setFormData({ name: '', description: '', permissions: [] });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setGroupError(data.detail || data.error || 'Unable to save permission group.');
+        return;
       }
+      await fetchGroups();
+      setShowGroupForm(false);
+      setEditingGroup(null);
+      setFormData({ name: '', description: '', permissions: [] });
     } catch (err) {
       console.error('Error saving group:', err);
+      setGroupError('Unable to save permission group. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -157,10 +231,14 @@ export default function AdminGroups() {
         headers: { Authorization: `Token ${token}` }
       });
       if (res.ok) {
-        fetchGroups();
+        await fetchGroups();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setGroupError(data.detail || data.error || 'Unable to delete permission group.');
       }
     } catch (err) {
       console.error('Error deleting group:', err);
+      setGroupError('Unable to delete permission group.');
     }
   };
 
@@ -172,10 +250,14 @@ export default function AdminGroups() {
         headers: { Authorization: `Token ${token}` }
       });
       if (res.ok) {
-        fetchGroups();
+        await fetchGroups();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setGroupError(data.detail || data.error || 'Unable to clone permission group.');
       }
     } catch (err) {
       console.error('Error cloning group:', err);
+      setGroupError('Unable to clone permission group.');
     }
   };
 
@@ -188,7 +270,17 @@ export default function AdminGroups() {
     }));
   };
 
-  if (loading) {
+  const applyPermissionTemplate = (templateName) => {
+    const template = PERMISSION_TEMPLATES.find(item => item.name === templateName);
+    if (!template) return;
+    setFormData(prev => ({
+      ...prev,
+      description: template.description,
+      permissions: [...template.permissions],
+    }));
+  };
+
+  if (loading || permissionsLoading) {
     return (
       <div className="min-h-screen bg-cream flex items-center justify-center">
         <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
@@ -200,27 +292,43 @@ export default function AdminGroups() {
     return <div>Access denied</div>;
   }
 
+  if (!hasPermission('admin_groups.view')) {
+    return <div className="p-6 text-center text-text/60">Group viewing permission is required.</div>;
+  }
+
+  const permissionsByCategory = availablePermissions.reduce((categories, permission) => {
+    const category = permission.category || 'other';
+    categories[category] = [...(categories[category] || []), permission];
+    return categories;
+  }, {});
+
   return (
     <div className="w-full min-w-0">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-serif font-bold text-primary">Groups & Permissions</h1>
           <div className="flex gap-2">
-            <button
+            {hasPermission('admin_users.create') && <button
               onClick={handleCreateStaff}
               className="bg-gold text-primary font-semibold px-4 py-2 rounded-lg shadow-sm hover:bg-primary hover:text-white transition-colors"
             >
               + Create Staff User
-            </button>
-            <button
+            </button>}
+            {hasPermission('admin_groups.create') && <button
               onClick={handleCreate}
               className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-dark transition-colors"
             >
               Create Group
-            </button>
+            </button>}
           </div>
         </div>
 
-        {editingGroup !== null || formData.name ? (
+        {groupError && (
+          <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {groupError}
+          </div>
+        )}
+
+        {showGroupForm && (
           <div className="bg-white rounded-xl border border-border p-6 mb-6">
             <h2 className="text-lg font-serif font-bold text-primary mb-4">
               {editingGroup ? 'Edit Group' : 'Create Group'}
@@ -246,18 +354,44 @@ export default function AdminGroups() {
                 />
               </div>
               <div>
+                <label className="block text-sm font-medium text-text/70 mb-1">Start from a role template</label>
+                <select
+                  defaultValue=""
+                  onChange={(e) => applyPermissionTemplate(e.target.value)}
+                  className="w-full p-2 border border-border rounded-lg bg-white"
+                >
+                  <option value="">Choose a template (optional)</option>
+                  {PERMISSION_TEMPLATES.map(template => (
+                    <option key={template.name} value={template.name}>{template.name}</option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-text/50">
+                  Templates fill the description and permission choices; you can adjust either before saving.
+                </p>
+              </div>
+              <div>
                 <label className="block text-sm font-medium text-text/70 mb-2">Permissions</label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto p-2 border border-border rounded-lg">
-                  {availablePermissions.map(perm => (
-                    <label key={perm} className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={formData.permissions.includes(perm)}
-                        onChange={() => togglePermission(perm)}
-                        className="w-4 h-4 text-primary border-border rounded focus:ring-primary"
-                      />
-                      <span className="text-text/70">{perm}</span>
-                    </label>
+                <div className="max-h-96 space-y-4 overflow-y-auto p-3 border border-border rounded-lg">
+                  {Object.entries(permissionsByCategory).map(([category, permissions]) => (
+                    <fieldset key={category}>
+                      <legend className="mb-2 font-semibold capitalize text-primary">{category.replaceAll('_', ' ')}</legend>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {permissions.map(item => (
+                          <label key={item.permission} className="flex items-start gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={formData.permissions.includes(item.permission)}
+                              onChange={() => togglePermission(item.permission)}
+                              className="mt-0.5 w-4 h-4 text-primary border-border rounded focus:ring-primary"
+                            />
+                            <span className="text-text/70">
+                              <span className="block font-medium">{item.permission}</span>
+                              {item.description && <span className="text-xs text-text/50">{item.description}</span>}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
                   ))}
                 </div>
               </div>
@@ -266,6 +400,8 @@ export default function AdminGroups() {
                   type="button"
                   onClick={() => {
                     setEditingGroup(null);
+                    setShowGroupForm(false);
+                    setGroupError('');
                     setFormData({ name: '', description: '', permissions: [] });
                   }}
                   className="px-4 py-2 border border-border rounded-lg hover:bg-cream transition-colors"
@@ -282,14 +418,18 @@ export default function AdminGroups() {
               </div>
             </form>
           </div>
-        ) : null}
+        )}
 
         {loadingGroups ? (
           <div className="min-h-screen bg-cream flex items-center justify-center">
             <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          groupListError ? (
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {groupListError}
+            </div>
+          ) : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {groups.map(group => (
               <div key={group.id} className="bg-white rounded-xl border border-border p-4 hover:shadow-md transition-shadow">
                 <div className="flex justify-between items-start mb-2">
@@ -298,6 +438,9 @@ export default function AdminGroups() {
                     {group.permissions?.length || 0} perms
                   </span>
                 </div>
+                {group.name === 'Super Admins' && group.is_system_group && (
+                  <p className="mb-2 text-xs font-medium text-amber-700">Full access — this system group cannot be edited.</p>
+                )}
                 <p className="text-sm text-text/50 mb-3">{group.description || 'No description'}</p>
                 <div className="flex flex-wrap gap-1 mb-3">
                   {group.permissions?.slice(0, 5).map(perm => (
@@ -312,24 +455,24 @@ export default function AdminGroups() {
                   )}
                 </div>
                 <div className="flex gap-2">
-                  <button
+                  {hasPermission('admin_groups.edit') && !(group.name === 'Super Admins' && group.is_system_group) && <button
                     onClick={() => handleEdit(group)}
                     className="flex-1 bg-gold text-primary font-semibold py-1 rounded text-sm hover:bg-primary hover:text-white transition-colors"
                   >
                     Edit
-                  </button>
-                  <button
+                  </button>}
+                  {hasPermission('admin_groups.clone') && !(group.name === 'Super Admins' && group.is_system_group) && <button
                     onClick={() => handleClone(group.id)}
                     className="flex-1 bg-gray-600 text-white py-1 rounded text-sm hover:bg-gray-700 transition-colors"
                   >
                     Clone
-                  </button>
-                  <button
+                  </button>}
+                  {hasPermission('admin_groups.delete') && !group.is_system_group && <button
                     onClick={() => handleDelete(group.id)}
                     className="flex-1 bg-red-600 text-white py-1 rounded text-sm hover:bg-red-700 transition-colors"
                   >
                     Delete
-                  </button>
+                  </button>}
                 </div>
               </div>
             ))}

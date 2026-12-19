@@ -16,6 +16,7 @@ import Shortlist from './pages/Shortlist';
 import Home from './pages/Home';
 import AdminRoute from './admin/components/AdminRoute';
 import { AdminLayout } from './admin/components/AdminLayout';
+import { AdminRoute as AdminPermissionRoute } from './components/PermissionGate';
 import AdminVerifications from './pages/AdminVerifications';
 import AdminPhotos from './pages/AdminPhotos';
 import AdminAnalytics from './pages/AdminAnalytics';
@@ -52,7 +53,7 @@ export default function App() {
           <Route path="/admin/renewals" element={<AdminRenewals />} />
           <Route path="/admin/photos" element={<AdminPhotos />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
-          <Route path="/admin/admin/users" element={<AdminCreateUser />} />
+          <Route path="/admin/create-user" element={<AdminPermissionRoute permissions={['users.create']}><AdminCreateUser /></AdminPermissionRoute>} />
           <Route path="/admin/admin/staff" element={<AdminStaffManagement />} />
           <Route path="/admin/admin/groups" element={<AdminGroups />} />
           <Route path="/admin/admin/settings" element={<AdminSettings />} />

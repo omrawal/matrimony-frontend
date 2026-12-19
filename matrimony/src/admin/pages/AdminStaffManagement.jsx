@@ -12,6 +12,11 @@ export default function AdminStaffManagement() {
   const [editingId, setEditingId] = useState(null);
   const [username, setUsername] = useState('');
   const [temporaryPassword, setTemporaryPassword] = useState(null);
+  const [showInactive, setShowInactive] = useState(false);
+  const [availableGroups, setAvailableGroups] = useState([]);
+  const [editingGroupsUser, setEditingGroupsUser] = useState(null);
+  const [selectedGroupIds, setSelectedGroupIds] = useState([]);
+  const [savingGroups, setSavingGroups] = useState(false);
 
   const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
   const headers = { Authorization: `Token ${token}` };
@@ -19,7 +24,10 @@ export default function AdminStaffManagement() {
   const fetchStaff = async () => {
     setError('');
     try {
-      const response = await axios.get(`${API_URL}/admin/staff/`, { headers });
+      const response = await axios.get(`${API_URL}/admin/staff/`, {
+        headers,
+        params: showInactive ? { include_inactive: 'true' } : {},
+      });
       setStaff(response.data);
     } catch (requestError) {
       console.error('Failed to load staff users:', requestError);
@@ -31,7 +39,7 @@ export default function AdminStaffManagement() {
 
   useEffect(() => {
     fetchStaff();
-  }, []);
+  }, [showInactive]);
 
   const startEditing = (user) => {
     setEditingId(user.id);
@@ -65,7 +73,7 @@ export default function AdminStaffManagement() {
   };
 
   const deleteStaff = async (user) => {
-    if (!window.confirm(`Delete staff user ${user.username}? This cannot be undone.`)) return;
+    if (!window.confirm(`Deactivate staff user ${user.username}? They will no longer be able to sign in.`)) return;
     try {
       await axios.delete(`${API_URL}/admin/staff/${user.id}/`, { headers });
       await fetchStaff();
@@ -75,12 +83,62 @@ export default function AdminStaffManagement() {
     }
   };
 
+  const restoreStaff = async (user) => {
+    try {
+      await axios.post(`${API_URL}/admin/staff/${user.id}/restore/`, {}, { headers });
+      await fetchStaff();
+    } catch (requestError) {
+      console.error('Failed to reactivate staff user:', requestError);
+      window.alert(requestError.response?.data?.detail || 'Could not reactivate staff user.');
+    }
+  };
+
+  const editGroups = async (user) => {
+    setError('');
+    try {
+      const response = await axios.get(`${API_URL}/admin/groups/`, { headers });
+      setAvailableGroups(response.data.filter(group => (
+        !(group.name === 'Super Admins' && group.is_system_group)
+      )));
+      setSelectedGroupIds((user.groups || []).map(group => group.id));
+      setEditingGroupsUser(user);
+    } catch (requestError) {
+      console.error('Failed to load groups for staff permissions:', requestError);
+      setError(requestError.response?.data?.detail || 'Could not load permission groups.');
+    }
+  };
+
+  const saveGroups = async () => {
+    if (!editingGroupsUser) return;
+    setSavingGroups(true);
+    setError('');
+    try {
+      await axios.patch(
+        `${API_URL}/admin/staff/${editingGroupsUser.id}/`,
+        { group_ids: selectedGroupIds },
+        { headers },
+      );
+      setEditingGroupsUser(null);
+      await fetchStaff();
+    } catch (requestError) {
+      console.error('Failed to update staff permissions:', requestError);
+      setError(
+        requestError.response?.data?.group_ids?.[0]
+        || requestError.response?.data?.detail
+        || requestError.response?.data?.error
+        || 'Could not update staff permissions.',
+      );
+    } finally {
+      setSavingGroups(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-serif font-bold text-primary">Manage Staff</h1>
-          <p className="mt-1 text-sm text-text/60">Change usernames, reset passwords, or remove staff accounts.</p>
+          <p className="mt-1 text-sm text-text/60">Change usernames, reset passwords, or deactivate staff accounts.</p>
         </div>
         {hasPermission('admin_users.create') && (
           <Link
@@ -111,6 +169,16 @@ export default function AdminStaffManagement() {
 
       {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
 
+      <label className="flex items-center gap-2 text-sm text-text/70">
+        <input
+          type="checkbox"
+          checked={showInactive}
+          onChange={event => setShowInactive(event.target.checked)}
+          className="h-4 w-4 accent-primary"
+        />
+        Include deactivated staff
+      </label>
+
       <div className="overflow-x-auto rounded-xl border border-border bg-white shadow-sm">
         {loading ? (
           <p className="p-8 text-center text-text/60">Loading staff users...</p>
@@ -121,6 +189,8 @@ export default function AdminStaffManagement() {
                 <th className="px-4 py-3">Staff member</th>
                 <th className="px-4 py-3">Username</th>
                 <th className="px-4 py-3">Department</th>
+                <th className="px-4 py-3">Permission groups</th>
+                <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Actions</th>
               </tr>
             </thead>
@@ -143,6 +213,25 @@ export default function AdminStaffManagement() {
                   </td>
                   <td className="px-4 py-4">{user.department || '—'}</td>
                   <td className="px-4 py-4">
+                    <div className="mb-1 text-xs text-text/60">
+                      {user.groups?.map(group => group.name).join(', ') || 'No groups assigned'}
+                    </div>
+                    {user.is_active && hasPermission('admin_users.assign_group') && (
+                      <button
+                        type="button"
+                        onClick={() => editGroups(user)}
+                        className="font-semibold text-primary"
+                      >
+                        Edit permissions
+                      </button>
+                    )}
+                  </td>
+                  <td className="px-4 py-4">
+                    <span className={user.is_active ? 'text-green-700' : 'text-gray-500'}>
+                      {user.is_active ? 'Active' : 'Deactivated'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-4">
                     <div className="flex flex-wrap gap-2">
                       {editingId === user.id ? (
                         <>
@@ -151,15 +240,17 @@ export default function AdminStaffManagement() {
                         </>
                       ) : (
                         <>
-                          {hasPermission('admin_users.edit') && (
+                          {user.is_active && hasPermission('admin_users.edit') && (
                             <button type="button" onClick={() => startEditing(user)} className="font-semibold text-primary">Change username</button>
                           )}
-                          {hasPermission('admin_users.reset_password') && (
+                          {user.is_active && hasPermission('admin_users.reset_password') && (
                             <button type="button" onClick={() => resetPassword(user)} className="font-semibold text-amber-700">Reset password</button>
                           )}
-                          {hasPermission('admin_users.delete') && (
-                            <button type="button" onClick={() => deleteStaff(user)} className="font-semibold text-red-600">Delete</button>
-                          )}
+                          {hasPermission('admin_users.delete') && (user.is_active ? (
+                            <button type="button" onClick={() => deleteStaff(user)} className="font-semibold text-red-600">Deactivate</button>
+                          ) : (
+                            <button type="button" onClick={() => restoreStaff(user)} className="font-semibold text-green-700">Reactivate</button>
+                          ))}
                         </>
                       )}
                     </div>
@@ -167,12 +258,63 @@ export default function AdminStaffManagement() {
                 </tr>
               ))}
               {staff.length === 0 && (
-                <tr><td colSpan="4" className="px-4 py-10 text-center text-text/50">No staff users found.</td></tr>
+                <tr><td colSpan="6" className="px-4 py-10 text-center text-text/50">No staff users found.</td></tr>
               )}
             </tbody>
           </table>
         )}
       </div>
+
+      {editingGroupsUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+            <h2 className="text-xl font-serif font-bold text-primary">Edit staff permissions</h2>
+            <p className="mt-1 text-sm text-text/60">
+              Choose groups for {editingGroupsUser.first_name} {editingGroupsUser.last_name}.
+            </p>
+            <div className="mt-4 max-h-80 space-y-2 overflow-y-auto rounded-lg border border-border p-3">
+              {availableGroups.map(group => (
+                <label key={group.id} className="flex items-start gap-3 rounded-lg p-2 hover:bg-cream">
+                  <input
+                    type="checkbox"
+                    checked={selectedGroupIds.includes(group.id)}
+                    onChange={() => setSelectedGroupIds(current => (
+                      current.includes(group.id)
+                        ? current.filter(id => id !== group.id)
+                        : [...current, group.id]
+                    ))}
+                    className="mt-1 h-4 w-4 accent-primary"
+                  />
+                  <span>
+                    <span className="block font-medium text-text">{group.name}</span>
+                    <span className="block text-xs text-text/50">{group.description || 'No description'}</span>
+                  </span>
+                </label>
+              ))}
+              {availableGroups.length === 0 && (
+                <p className="text-sm text-text/50">No assignable groups are available.</p>
+              )}
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingGroupsUser(null)}
+                className="rounded-lg border border-border px-4 py-2"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={saveGroups}
+                disabled={savingGroups}
+                className="rounded-lg bg-primary px-4 py-2 font-semibold text-white disabled:opacity-50"
+              >
+                {savingGroups ? 'Saving...' : 'Save permissions'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

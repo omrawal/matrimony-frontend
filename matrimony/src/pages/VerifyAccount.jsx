@@ -165,7 +165,7 @@ export default function VerifyAccount() {
                     <Select
                         options={FILTER_LOCATION_OPTIONS}
                         onChange={(opt) => setFormData({ ...formData, location: opt.value })}
-                        className="text-sm text-text" required
+                        className="text-sm" classNamePrefix="app-select" required
                     />
                 </div>
                 <div>
@@ -173,7 +173,7 @@ export default function VerifyAccount() {
                     <Select
                         options={HEIGHT_OPTIONS}
                         onChange={(opt) => setFormData({ ...formData, height: opt.value })}
-                        className="text-sm text-text" required
+                        className="text-sm" classNamePrefix="app-select" required
                     />
                 </div>
                 <div>
@@ -195,7 +195,7 @@ export default function VerifyAccount() {
                     <Select
                         options={FILTER_CAST_OPTIONS}
                         onChange={(opt) => setFormData({ ...formData, cast: opt.value })}
-                        className="text-sm text-text" required
+                        className="text-sm" classNamePrefix="app-select" required
                     />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-b border-border pb-6 mb-6">

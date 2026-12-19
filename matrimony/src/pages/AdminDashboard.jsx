@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { API_URL } from '../utils/api';
 import AdminIdProofImage from '../components/AdminIdProofImage';
+import { usePermissions } from '../hooks/usePermissions';
 
 export default function AdminDashboard() {
+  const { hasPermission, loading: permissionsLoading } = usePermissions();
   const [pendingUsers, setPendingUsers] = useState([]);
   const [pendingPhotoCount, setPendingPhotoCount] = useState(0);
   const [renewalCount, setRenewalCount] = useState(0);
@@ -36,10 +38,15 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    fetchPendingUsers();
+    if (permissionsLoading) return;
+    if (hasPermission('verifications.view')) {
+      fetchPendingUsers();
+    } else {
+      setLoading(false);
+    }
     fetchRenewalCount();
     fetchPendingPhotoCount();
-  }, []);
+  }, [permissionsLoading, hasPermission]);
 
   const fetchRenewalCount = async () => {
     const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
@@ -156,16 +163,16 @@ export default function AdminDashboard() {
           <Link to="/admin/users" className="px-4 py-2 rounded-lg border-2 border-primary text-primary font-medium hover:bg-primary/5 transition-all">
             Manage Users
           </Link>
-          <Link to="/admin/create-user" className="px-4 py-2 rounded-lg bg-primary text-white font-medium hover:bg-primary-dark transition-all">
+          {hasPermission('users.create') && <Link to="/admin/create-user" className="px-4 py-2 rounded-lg bg-primary text-white font-medium hover:bg-primary-dark transition-all">
             + Create Profile
-          </Link>
-          <button
+          </Link>}
+          {hasPermission('users.export') && <button
             onClick={handleDownloadPdf}
             disabled={isDownloading}
             className="px-4 py-2 rounded-lg bg-gold text-primary font-medium hover:bg-gold-dark transition-all disabled:opacity-50"
           >
             {isDownloading ? 'Generating...' : '⬇ PDF'}
-          </button>
+          </button>}
         </div>
       </div>
       
@@ -190,19 +197,23 @@ export default function AdminDashboard() {
           <div className="text-sm text-text/60 mb-2">Quick Actions</div>
           <div className="flex flex-wrap gap-2 mt-3">
             <Link to="/admin/users" className="text-xs px-3 py-1.5 rounded-lg border-2 border-primary text-primary hover:bg-primary/5 transition">Manage Users</Link>
-            <Link to="/admin/create-user" className="text-xs px-3 py-1.5 rounded-lg bg-primary text-white hover:bg-primary-dark transition">+ Create Profile</Link>
-            <button
+            {hasPermission('users.create') && <Link to="/admin/create-user" className="text-xs px-3 py-1.5 rounded-lg bg-primary text-white hover:bg-primary-dark transition">+ Create Profile</Link>}
+            {hasPermission('users.export') && <button
               onClick={handleDownloadPdf}
               disabled={isDownloading}
               className="text-xs px-3 py-1.5 rounded-lg bg-gold text-primary hover:bg-gold-dark transition disabled:opacity-50"
             >
               {isDownloading ? 'Generating...' : '⬇ PDF'}
-            </button>
+            </button>}
           </div>
         </div>
       </div>
       
-      {pendingUsers.length === 0 ? (
+      {!hasPermission('verifications.view') ? (
+        <div className="bg-white rounded-xl shadow-sm border border-border p-8 text-center text-text/60">
+          Verification review permission is required to view pending profiles.
+        </div>
+      ) : pendingUsers.length === 0 ? (
         <div className="bg-white rounded-xl shadow-sm border border-border p-8 text-center text-text/60">
           No pending verifications at the moment.
         </div>
@@ -219,18 +230,22 @@ export default function AdminDashboard() {
                 </div>
                 
                 <div className="flex gap-3 pt-4">
-                  <button 
-                    onClick={() => handleAction(user, 'approve')}
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg font-semibold transition"
-                  >
-                    Approve Selected
-                  </button>
-                  <button 
-                    onClick={() => handleAction(user, 'reject')}
-                    className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg font-semibold transition"
-                  >
-                    Reject
-                  </button>
+                  {hasPermission('verifications.approve') && (
+                    <button
+                      onClick={() => handleAction(user, 'approve')}
+                      className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg font-semibold transition"
+                    >
+                      Approve Selected
+                    </button>
+                  )}
+                  {hasPermission('verifications.reject') && (
+                    <button
+                      onClick={() => handleAction(user, 'reject')}
+                      className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg font-semibold transition"
+                    >
+                      Reject
+                    </button>
+                  )}
                 </div>
               </div>
 

@@ -20,24 +20,31 @@ export default function Register() {
   });
 
   const calculateAge = (dobString) => {
-    // Handle DD/MM/YYYY format
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dobString)) return null;
     const parts = dobString.split('/');
-    if (parts.length !== 3) return 0;
+    if (parts.length !== 3) return null;
     
     const day = parseInt(parts[0], 10);
     const month = parseInt(parts[1], 10) - 1; // Month is 0-indexed
     const year = parseInt(parts[2], 10);
     
-    if (isNaN(day) || isNaN(month) || isNaN(year)) return 0;
+    if (isNaN(day) || isNaN(month) || isNaN(year)) return null;
     
     const today = new Date();
+    today.setHours(0, 0, 0, 0);
     const birthDate = new Date(year, month, day);
     
     // Validate date
-    if (birthDate.getDate() !== day || birthDate.getMonth() !== month || birthDate.getFullYear() !== year) {
-        return 0;
+    if (
+      birthDate.getDate() !== day
+      || birthDate.getMonth() !== month
+      || birthDate.getFullYear() !== year
+    ) {
+        return null;
     }
     
+    if (birthDate > today) return null;
+
     let age = today.getFullYear() - birthDate.getFullYear();
     const m = today.getMonth() - birthDate.getMonth();
     if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
@@ -92,8 +99,11 @@ export default function Register() {
       return setErrorMessage('Please enter your date of birth.');
     }
     const userAge = calculateAge(formData.date_of_birth);
+    if (userAge === null) {
+      return setErrorMessage('Please enter a valid date of birth in DD/MM/YYYY format.');
+    }
     if (userAge < 18) {
-      return setErrorMessage(`You must be 18 or older to register. Current calculated age: ${userAge}`);
+      return setErrorMessage('You must be at least 18 years old to register.');
     }
     setIsSubmitting(true);
     try {
@@ -127,6 +137,18 @@ export default function Register() {
       setIsSubmitting(false);
     }
   };
+
+  const dateOfBirthAge = formData.date_of_birth.length === 10
+    ? calculateAge(formData.date_of_birth)
+    : null;
+  const dateOfBirthError = formData.date_of_birth.length === 10
+    ? dateOfBirthAge === null
+      ? 'Enter a valid date in DD/MM/YYYY format.'
+      : dateOfBirthAge < 18
+        ? 'You must be at least 18 years old to register.'
+        : ''
+    : '';
+
   if (generatedId) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-cream p-4">
@@ -209,30 +231,50 @@ export default function Register() {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <input
-                type="text"
-                className="col-span-1 w-full p-3 rounded-lg border border-border bg-white text-sm text-text focus:outline-primary focus:ring-2 focus:ring-primary"
-                name="date_of_birth"
-                value={formData.date_of_birth}
-                onChange={handleChange}
-                required
-                placeholder="DD/MM/YYYY"
-                maxLength="10"
-                title="Date of Birth (DD/MM/YYYY)"
-              />
-              <p className="col-span-1 text-xs text-text/50">Format: DD/MM/YYYY</p>
-              <select
-                className="col-span-2 w-full p-3 rounded-lg border border-border bg-white text-sm text-text focus:outline-primary focus:ring-2 focus:ring-primary"
-                name="gender"
-                value={formData.gender}
-                onChange={handleChange}
-                required
-              >
-                <option value="" disabled>Select Gender *</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label htmlFor="date_of_birth" className="block text-xs font-semibold text-text/60">
+                  Date of Birth *
+                </label>
+                <input
+                  id="date_of_birth"
+                  type="text"
+                  className="w-full p-3 rounded-lg border border-border bg-white text-sm text-text focus:outline-primary focus:ring-2 focus:ring-primary"
+                  name="date_of_birth"
+                  value={formData.date_of_birth}
+                  onChange={handleChange}
+                  required
+                  placeholder="DD/MM/YYYY"
+                  maxLength="10"
+                  pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}"
+                  title="Enter your date of birth in DD/MM/YYYY format. You must be at least 18 years old."
+                  aria-describedby="date_of_birth_help"
+                  aria-invalid={Boolean(dateOfBirthError)}
+                />
+                <p id="date_of_birth_help" className="text-xs text-text/50">
+                  Enter DD/MM/YYYY. You must be at least 18 years old.
+                </p>
+                {dateOfBirthError && (
+                  <p role="alert" className="text-xs font-medium text-red-600">
+                    {dateOfBirthError}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="gender" className="block text-xs font-semibold text-text/60">Gender *</label>
+                <select
+                  id="gender"
+                  className="w-full p-3 rounded-lg border border-border bg-white text-sm text-text focus:outline-primary focus:ring-2 focus:ring-primary"
+                  name="gender"
+                  value={formData.gender}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="" disabled>Select Gender *</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </div>
             </div>
             <input
               type="password"
@@ -249,12 +291,11 @@ export default function Register() {
               name="email"
               value={formData.email}
               onChange={handleChange}
-              placeholder="Email Address *"
-              required
+              placeholder="Email Address (Optional)"
             />
 
             <div className="flex items-center justify-between pt-2">
-              <Button type="submit" disabled={isSubmitting}>
+              <Button type="submit" disabled={isSubmitting || Boolean(dateOfBirthError)}>
                 {isSubmitting ? 'Uploading...' : 'Create account'}
               </Button>
               <Link to="/login" className="text-sm text-text/60 hover:underline">

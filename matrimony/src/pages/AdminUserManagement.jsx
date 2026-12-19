@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { API_URL } from '../utils/api';
 import AdminIdProofImage from '../components/AdminIdProofImage';
+import { usePermissions } from '../hooks/usePermissions';
 
 const editableFields = [
   'first_name', 'last_name', 'phone_number', 'email', 'date_of_birth', 'gender',
@@ -16,8 +17,10 @@ const editableFields = [
 
 const textAreaFields = new Set(['bio', 'preferences', 'address']);
 const numberFields = new Set(['weight', 'pref_age_min', 'pref_age_max']);
+const contactFields = new Set(['email', 'phone_number', 'address', 'mother_contact', 'father_contact']);
 
 export default function AdminUserManagement() {
+  const { hasPermission } = usePermissions();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingUser, setEditingUser] = useState(null);
@@ -28,6 +31,7 @@ export default function AdminUserManagement() {
   const [isUploading, setIsUploading] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [showInactive, setShowInactive] = useState(false);
   
   // Password reset state
   const [resetPasswordUser, setResetPasswordUser] = useState(null);
@@ -38,7 +42,8 @@ export default function AdminUserManagement() {
     const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
     try {
       const res = await axios.get(`${API_URL}/admin/manage-users/`, {
-        headers: { Authorization: `Token ${token}` }
+        headers: { Authorization: `Token ${token}` },
+        params: showInactive ? { include_inactive: 'true' } : {},
       });
       setUsers(res.data);
     } catch (err) {
@@ -50,7 +55,32 @@ export default function AdminUserManagement() {
 
   useEffect(() => {
     fetchUsers();
-  }, []);
+  }, [showInactive]);
+
+  const deactivateUser = async (user) => {
+    if (!window.confirm(`Deactivate ${user.full_name}? They will no longer be able to sign in or appear in profile APIs.`)) return;
+    const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
+    try {
+      await axios.delete(`${API_URL}/admin/manage-users/${user.id}/`, {
+        headers: { Authorization: `Token ${token}` },
+      });
+      await fetchUsers();
+    } catch (err) {
+      window.alert(err.response?.data?.detail || err.response?.data?.error || 'Could not deactivate user.');
+    }
+  };
+
+  const reactivateUser = async (user) => {
+    const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
+    try {
+      await axios.post(`${API_URL}/admin/manage-users/${user.id}/restore/`, {}, {
+        headers: { Authorization: `Token ${token}` },
+      });
+      await fetchUsers();
+    } catch (err) {
+      window.alert(err.response?.data?.detail || err.response?.data?.error || 'Could not reactivate user.');
+    }
+  };
 
   const openEditor = (user) => {
     setEditingUser(user);
@@ -99,7 +129,11 @@ export default function AdminUserManagement() {
     setIsSaving(true);
     const token = localStorage.getItem('token');
     try {
-      const res = await axios.patch(`${API_URL}/admin/manage-users/${editingUser.id}/`, formData, {
+      const payload = { ...formData };
+      if (!hasPermission('users.view_contact')) {
+        for (const field of contactFields) delete payload[field];
+      }
+      const res = await axios.patch(`${API_URL}/admin/manage-users/${editingUser.id}/`, payload, {
         headers: { Authorization: `Token ${token}` }
       });
       alert("User updated successfully.");
@@ -298,7 +332,7 @@ export default function AdminUserManagement() {
           {/* Form Structure - Multi-column fallback layouts */}
           <form onSubmit={handleSaveUser} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {editableFields.map(field => (
+              {editableFields.filter(field => hasPermission('users.view_contact') || !contactFields.has(field)).map(field => (
                 <div key={field}>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-text/50 mb-1">{field.replace(/_/g, ' ')}</label>
                   {textAreaFields.has(field) ? (
@@ -418,16 +452,16 @@ export default function AdminUserManagement() {
       <div className="mb-5 sm:mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl sm:text-3xl font-serif font-bold text-primary">Verified User Management</h1>
         <div className="flex flex-wrap gap-3">
-        <Link to="/admin/create-user" className="inline-flex min-h-11 items-center justify-center px-3 sm:px-4 py-2 text-center text-sm sm:text-base bg-primary text-white font-bold rounded-lg hover:bg-primary-dark transition shadow">
+        {hasPermission('users.create') && <Link to="/admin/create-user" className="inline-flex min-h-11 items-center justify-center px-3 sm:px-4 py-2 text-center text-sm sm:text-base bg-primary text-white font-bold rounded-lg hover:bg-primary-dark transition shadow">
           + Create Profile
-        </Link>
-        <button
+        </Link>}
+        {hasPermission('users.export') && <button
           onClick={handleDownloadPdf}
           disabled={isDownloading}
           className="inline-flex min-h-11 items-center justify-center px-3 sm:px-4 py-2 text-center text-sm sm:text-base bg-gold text-primary font-bold rounded-lg hover:bg-gold-dark transition shadow disabled:opacity-50"
         >
           {isDownloading ? 'Generating...' : '⬇ Download PDF'}
-        </button>
+        </button>}
       </div>
       </div>
 
@@ -451,6 +485,15 @@ export default function AdminUserManagement() {
           <path d="M21 21l-4.3-4.3" />
         </svg>
       </div>
+      <label className="flex items-center gap-2 text-sm text-text/70">
+        <input
+          type="checkbox"
+          checked={showInactive}
+          onChange={event => setShowInactive(event.target.checked)}
+          className="h-4 w-4 accent-primary"
+        />
+        Include deactivated profiles
+      </label>
 
       <div className="space-y-3 md:hidden">
         {filteredUsers.length === 0 ? (
@@ -464,9 +507,11 @@ export default function AdminUserManagement() {
                 <img src={user.profile_picture || 'https://via.placeholder.com/50'} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold text-primary">{user.full_name}</p>
-                  <p className="truncate text-xs text-text/50">{user.email}</p>
+                  <p className="truncate text-xs text-text/50">{user.email || user.phone_number || 'Contact details restricted'}</p>
                 </div>
-                {user.is_hidden ? (
+                {!user.is_active ? (
+                  <span className="shrink-0 rounded bg-gray-200 px-2 py-1 text-xs font-bold text-gray-700">Deactivated</span>
+                ) : user.is_hidden ? (
                   <span className="shrink-0 rounded bg-red-100 px-2 py-1 text-xs font-bold text-red-700">Hidden</span>
                 ) : (
                   <span className="shrink-0 rounded bg-green-100 px-2 py-1 text-xs font-bold text-green-700">Active</span>
@@ -494,18 +539,33 @@ export default function AdminUserManagement() {
                   </dd>
                 </div>
                 <div className="flex flex-col gap-2">
-                  <button
+                  {hasPermission('admin_users.reset_password') && user.is_active && <button
                     onClick={() => handleResetPassword(user)}
                     className="min-h-11 w-full rounded-lg bg-amber-600 text-white text-sm font-bold transition hover:bg-amber-700"
                   >
                     Reset Password
-                  </button>
-                  <button
+                  </button>}
+                  {hasPermission('users.edit') && user.is_active && <button
                     onClick={() => openEditor(user)}
                     className="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-sm font-bold transition hover:bg-cream"
                   >
                     Manage User
-                  </button>
+                  </button>}
+                  {hasPermission('users.delete') && (user.is_active ? (
+                    <button
+                      onClick={() => deactivateUser(user)}
+                      className="min-h-11 w-full rounded-lg border border-red-200 px-3 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50"
+                    >
+                      Deactivate
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => reactivateUser(user)}
+                      className="min-h-11 w-full rounded-lg border border-green-200 px-3 py-2 text-sm font-bold text-green-700 transition hover:bg-green-50"
+                    >
+                      Reactivate
+                    </button>
+                  ))}
                 </div>
               </dl>
             </article>
@@ -540,7 +600,7 @@ export default function AdminUserManagement() {
                     <img src={user.profile_picture || 'https://via.placeholder.com/50'} alt="Avatar" className="w-10 h-10 rounded-full object-cover" />
                     <div>
                       <p className="font-bold text-primary">{user.full_name}</p>
-                      <p className="text-xs text-text/50">{user.email}</p>
+                      <p className="text-xs text-text/50">{user.email || user.phone_number || 'Contact details restricted'}</p>
                     </div>
                   </td>
                   <td className="p-4 font-mono text-sm font-bold text-primary">{user.username}</td>
@@ -557,7 +617,9 @@ export default function AdminUserManagement() {
                     })()}
                   </td>
                   <td className="p-4">
-                    {user.is_hidden ? (
+                    {!user.is_active ? (
+                      <span className="bg-gray-200 text-gray-700 text-xs font-bold px-2 py-1 rounded">Deactivated</span>
+                    ) : user.is_hidden ? (
                       <span className="bg-red-100 text-red-700 text-xs font-bold px-2 py-1 rounded">Hidden</span>
                     ) : (
                       <span className="bg-green-100 text-green-700 text-xs font-bold px-2 py-1 rounded">Active</span>
@@ -565,18 +627,33 @@ export default function AdminUserManagement() {
                   </td>
                   <td className="p-4 text-right">
                     <div className="flex gap-2 justify-end">
-                      <button
+                      {hasPermission('admin_users.reset_password') && user.is_active && <button
                         onClick={() => handleResetPassword(user)}
                         className="px-4 py-2 bg-amber-600 text-white text-sm font-bold rounded-lg hover:bg-amber-700 transition"
                       >
                         Reset Password
-                      </button>
-                      <button
+                      </button>}
+                      {hasPermission('users.edit') && user.is_active && <button
                         onClick={() => openEditor(user)}
                         className="px-4 py-2 border border-border text-sm font-bold rounded-lg hover:bg-cream transition"
                       >
                         Manage User
-                      </button>
+                      </button>}
+                      {hasPermission('users.delete') && (user.is_active ? (
+                        <button
+                          onClick={() => deactivateUser(user)}
+                          className="px-4 py-2 border border-red-200 text-sm font-bold text-red-700 rounded-lg hover:bg-red-50 transition"
+                        >
+                          Deactivate
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => reactivateUser(user)}
+                          className="px-4 py-2 border border-green-200 text-sm font-bold text-green-700 rounded-lg hover:bg-green-50 transition"
+                        >
+                          Reactivate
+                        </button>
+                      ))}
                     </div>
                   </td>
                 </tr>

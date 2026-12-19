@@ -258,21 +258,8 @@ export default function Profile() {
                     options={FILTER_CAST_OPTIONS}
                     value={FILTER_CAST_OPTIONS.find(o => o.value === formData.cast)}
                     onChange={(o) => handleSelectChange('cast', o.value)}
-                    className="text-sm text-black"
-                    styles={{
-                      control: (base) => ({
-                        ...base,
-                        backgroundColor: '#FDFBF7',
-                        borderColor: '#E7E5E4',
-                        '&:hover': { borderColor: '#7C2D12' },
-                      }),
-                      menu: (base) => ({ ...base, backgroundColor: '#FDFBF7' }),
-                      option: (base, state) => ({
-                        ...base,
-                        backgroundColor: state.isSelected ? '#7C2D12' : '#FDFBF7',
-                        color: state.isSelected ? 'white' : '#1C1917',
-                      }),
-                    }}
+                    className="text-sm"
+                    classNamePrefix="app-select"
                   />
                 </div>
                 <div>
@@ -281,21 +268,8 @@ export default function Profile() {
                     options={FILTER_LOCATION_OPTIONS}
                     value={FILTER_LOCATION_OPTIONS.find(o => o.value === formData.location)}
                     onChange={(o) => handleSelectChange('location', o.value)}
-                    className="text-sm text-black"
-                    styles={{
-                      control: (base) => ({
-                        ...base,
-                        backgroundColor: '#FDFBF7',
-                        borderColor: '#E7E5E4',
-                        '&:hover': { borderColor: '#7C2D12' },
-                      }),
-                      menu: (base) => ({ ...base, backgroundColor: '#FDFBF7' }),
-                      option: (base, state) => ({
-                        ...base,
-                        backgroundColor: state.isSelected ? '#7C2D12' : '#FDFBF7',
-                        color: state.isSelected ? 'white' : '#1C1917',
-                      }),
-                    }}
+                    className="text-sm"
+                    classNamePrefix="app-select"
                   />
                 </div>
                 <div>
