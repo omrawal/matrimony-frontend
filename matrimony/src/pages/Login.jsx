@@ -32,7 +32,7 @@ export default function Login() {
       if (userRes.data.is_admin_user) {
         try {
           const adminRes = await axios.post(`${API_URL}/admin/auth/login/`, {
-            email: userRes.data.email,
+            email: userRes.data.email || username,
             password,
           });
           localStorage.setItem('admin_token', adminRes.data.token);
