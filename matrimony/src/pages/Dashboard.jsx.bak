@@ -1,0 +1,675 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { API_URL } from '../utils/api';
+
+export default function Dashboard() {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const [activeTab, setActiveTab] = useState('matches');
+  const [showPreferences, setShowPreferences] = useState(false);
+  const [preferences, setPreferences] = useState({
+    ageFrom: 22,
+    ageTo: 35,
+    heightFrom: '5\'0"',
+    heightTo: '6\'5"',
+    communities: [],
+    education: [],
+    profession: '',
+    city: '',
+    country: 'India',
+    maritalStatus: 'never_married',
+    manglik: 'any',
+    diet: 'any',
+  });
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const res = await axios.get(`${API_URL}/me/`, {
+          headers: { Authorization: `Token ${token}` }
+        });
+        setUser(res.data);
+      } catch (err) {
+        console.error('Failed to fetch user', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchUser();
+  }, []);
+
+  if (loading) return (
+    <div className="flex justify-center py-24">
+      <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"/>
+    </div>
+  );
+
+  const handleExpressInterest = (userId) => {
+    // TODO: Implement API call to express interest
+    alert(`Interest expressed to user ${userId}! This would call the API to send interest.`);
+  };
+
+  const matches = [
+    {
+      id: 1,
+      name: 'Priya Sharma',
+      age: 26,
+      height: '5\'4"',
+      community: 'Iyer Brahmin',
+      education: 'M.Tech',
+      profession: 'Software Engineer',
+      city: 'Chennai',
+      image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&h=400&fit=crop',
+      compatibility: 92,
+      isNew: true,
+    },
+    {
+      id: 2,
+      name: 'Anjali Iyer',
+      age: 28,
+      height: '5\'5"',
+      community: 'Iyengar Brahmin',
+      education: 'MBA',
+      profession: 'Marketing Manager',
+      city: 'Bangalore',
+      image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop',
+      compatibility: 88,
+      isNew: false,
+    },
+    {
+      id: 3,
+      name: 'Meera Nambudiri',
+      age: 25,
+      height: '5\'3"',
+      community: 'Namboodiri Brahmin',
+      education: 'MBBS',
+      profession: 'Doctor',
+      city: 'Kochi',
+      image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop',
+      compatibility: 95,
+      isNew: true,
+    },
+    {
+      id: 4,
+      name: 'Lakshmi Vaishnav',
+      age: 27,
+      height: '5\'6"',
+      community: 'Vaishnav - Pushtimarg',
+      education: 'CA',
+      profession: 'Chartered Accountant',
+      city: 'Mumbai',
+      image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=400&fit=crop',
+      compatibility: 85,
+      isNew: false,
+    },
+    {
+      id: 5,
+      name: 'Divya Madhwa',
+      age: 24,
+      height: '5\'4"',
+      community: 'Madhwa Brahmin',
+      education: 'B.Tech',
+      profession: 'Data Scientist',
+      city: 'Hyderabad',
+      image: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&h=400&fit=crop',
+      compatibility: 90,
+      isNew: true,
+    },
+    {
+      id: 6,
+      name: 'Saraswati Smartha',
+      age: 29,
+      height: '5\'5"',
+      community: 'Smartha Brahmin',
+      education: 'PhD',
+      profession: 'Professor',
+      city: 'Pune',
+      image: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400&h=400&fit=crop',
+      compatibility: 87,
+      isNew: false,
+    },
+  ];
+
+  const visitors = [
+    { id: 1, name: 'Rahul Iyer', age: 28, city: 'Chennai', time: '2 hours ago', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop' },
+    { id: 2, name: 'Vikram Sharma', age: 30, city: 'Bangalore', time: '5 hours ago', image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop' },
+    { id: 3, name: 'Arjun Nambudiri', age: 27, city: 'Kochi', time: '1 day ago', image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop' },
+    { id: 4, name: 'Karthik Vaishnav', age: 29, city: 'Mumbai', time: '2 days ago', image: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop' },
+    { id: 5, name: 'Suresh Madhwa', age: 31, city: 'Hyderabad', time: '3 days ago', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop' },
+  ];
+
+  const interestsReceived = [
+    { id: 1, name: 'Aditya Iyer', age: 29, city: 'Chennai', time: '1 hour ago', image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop' },
+    { id: 2, name: 'Rohan Sharma', age: 28, city: 'Delhi', time: '3 hours ago', image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop' },
+  ];
+
+  const interestsSent = [
+    { id: 1, name: 'Priya Sharma', age: 26, city: 'Chennai', status: 'pending', time: '2 days ago', image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop' },
+    { id: 2, name: 'Anjali Iyer', age: 28, city: 'Bangalore', status: 'accepted', time: '5 days ago', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop' },
+  ];
+
+  const shortlisted = [
+    { id: 1, name: 'Meera Nambudiri', age: 25, city: 'Kochi', time: '1 week ago', image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop' },
+    { id: 2, name: 'Lakshmi Vaishnav', age: 27, city: 'Mumbai', time: '2 weeks ago', image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop' },
+  ];
+
+  const handlePreferenceChange = (key, value) => {
+    setPreferences({ ...preferences, [key]: value });
+  };
+
+  const communities = [
+    'Iyer Brahmin', 'Iyengar Brahmin', 'Madhwa Brahmin', 'Smartha Brahmin',
+    'Niyogi Brahmin', 'Havyaka Brahmin', 'Namboodiri Brahmin',
+    'Vaishnav - Pushtimarg', 'Vaishnav - Ramanuja', 'Vaishnav - Gaudiya'
+  ];
+
+  const educationOptions = [
+    'High School', 'Diploma', 'Bachelor\'s', 'Master\'s', 'PhD', 'CA/CS', 'MBBS', 'Other'
+  ];
+
+  return (
+    <div className="space-y-8">
+      {/* Welcome Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-6 bg-white rounded-2xl shadow-sm border border-border">
+        <div>
+          <h1 className="text-2xl lg:text-3xl font-serif font-bold text-primary">Welcome back, {user?.first_name || 'User'}! 🙏</h1>
+          <p className="text-text/60 mt-1">You have 3 new matches and 2 interests received this week</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={() => setShowPreferences(true)}
+            className="px-5 py-2.5 rounded-lg border-2 border-primary text-primary font-medium hover:bg-primary/5 transition-all"
+          >
+            ⚙️ Preferences
+          </button>
+          <Link
+            to="/profile"
+            className="px-5 py-2.5 rounded-lg bg-primary text-white font-medium hover:bg-primary-dark transition-all"
+          >
+            📝 Edit Profile
+          </Link>
+        </div>
+      </div>
+
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Main Content Area */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* Tabs */}
+          <div className="bg-white rounded-2xl shadow-sm border border-border overflow-hidden">
+            <div className="flex border-b border-border">
+              {[
+                { id: 'matches', label: 'Matches', count: matches.length },
+                { id: 'visitors', label: 'Visitors', count: visitors.length },
+                { id: 'received', label: 'Interests Received', count: interestsReceived.length },
+                { id: 'sent', label: 'Interests Sent', count: interestsSent.length },
+                { id: 'shortlist', label: 'Shortlist', count: shortlisted.length },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex-1 py-4 px-4 text-center text-sm font-medium transition-all ${
+                    activeTab === tab.id
+                      ? 'text-primary border-b-2 border-primary bg-primary/5'
+                      : 'text-text/60 hover:text-text hover:bg-cream'
+                  }`}
+                >
+                  {tab.label} <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary">{tab.count}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Tab Content */}
+            <div className="p-4 lg:p-6">
+              {activeTab === 'matches' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {matches.map((match) => (
+                    <div
+                      key={match.id}
+                      className="bg-cream rounded-xl p-4 border border-border hover:shadow-lg transition-all relative group"
+                    >
+                      {match.isNew && (
+                        <span className="absolute -top-2 -right-2 bg-gold text-primary text-xs font-bold px-2 py-0.5 rounded-full">
+                          NEW
+                        </span>
+                      )}
+                      <div className="flex gap-4">
+                        <img
+                          src={match.image}
+                          alt={match.name}
+                          className="w-20 h-20 rounded-lg object-cover"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between">
+                            <h3 className="font-semibold text-primary truncate">{match.name}</h3>
+                            <span className="text-gold font-bold text-lg">{match.compatibility}%</span>
+                          </div>
+                          <p className="text-text/60 text-sm mt-1">{match.age} yrs • {match.height} • {match.community}</p>
+                          <p className="text-text/50 text-sm mt-1">{match.education} • {match.profession}</p>
+                          <p className="text-text/50 text-sm mt-1">📍 {match.city}</p>
+                          <div className="flex gap-2 mt-3">
+                            <button 
+                              onClick={() => navigate(`/member/${match.id}`)}
+                              className="flex-1 py-2 px-3 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-dark transition-all"
+                            >
+                              View Profile
+                            </button>
+                            <button 
+                              onClick={() => handleExpressInterest(match.id)}
+                              className="flex-1 py-2 px-3 rounded-lg border-2 border-primary text-primary text-sm font-medium hover:bg-primary/5 transition-all"
+                            >
+                              Express Interest
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {activeTab === 'visitors' && (
+                <div className="space-y-3">
+                  {visitors.map((visitor) => (
+                    <div
+                      key={visitor.id}
+                      className="flex items-center gap-4 p-4 bg-cream rounded-xl border border-border hover:shadow-md transition-all"
+                    >
+                      <img
+                        src={visitor.image}
+                        alt={visitor.name}
+                        className="w-14 h-14 rounded-lg object-cover"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-semibold text-primary">{visitor.name}</h4>
+                        <p className="text-text/60 text-sm">{visitor.age} yrs • 📍 {visitor.city}</p>
+                      </div>
+                      <span className="text-text/50 text-sm whitespace-nowrap">{visitor.time}</span>
+                      <button 
+                        onClick={() => navigate(`/member/${visitor.id}`)}
+                        className="px-4 py-2 rounded-lg border-2 border-primary text-primary text-sm font-medium hover:bg-primary/5 transition-all"
+                      >
+                        View Profile
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {activeTab === 'received' && (
+                <div className="space-y-3">
+                  {interestsReceived.map((interest) => (
+                    <div
+                      key={interest.id}
+                      className="flex items-center gap-4 p-4 bg-green-50 rounded-xl border border-green-100"
+                    >
+                      <img
+                        src={interest.image}
+                        alt={interest.name}
+                        className="w-14 h-14 rounded-lg object-cover"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-semibold text-primary">{interest.name}</h4>
+                        <p className="text-text/60 text-sm">{interest.age} yrs • 📍 {interest.city}</p>
+                      </div>
+                      <span className="text-green-700 text-sm font-medium">{interest.time}</span>
+                      <div className="flex gap-2">
+                        <button className="px-4 py-2 rounded-lg bg-green-600 text-white text-sm font-medium hover:bg-green-700 transition-all">
+                          Accept
+                        </button>
+                        <button className="px-4 py-2 rounded-lg border-2 border-gray-300 text-gray-600 text-sm font-medium hover:bg-gray-50 transition-all">
+                          Decline
+                        </button>
+                        <button 
+                          onClick={() => navigate(`/member/${interest.id}`)}
+                          className="px-4 py-2 rounded-lg border-2 border-primary text-primary text-sm font-medium hover:bg-primary/5 transition-all"
+                        >
+                          View Profile
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {activeTab === 'sent' && (
+                <div className="space-y-3">
+                  {interestsSent.map((interest) => (
+                    <div
+                      key={interest.id}
+                      className="flex items-center gap-4 p-4 bg-cream rounded-xl border border-border"
+                    >
+                      <img
+                        src={interest.image}
+                        alt={interest.name}
+                        className="w-14 h-14 rounded-lg object-cover"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-semibold text-primary">{interest.name}</h4>
+                        <p className="text-text/60 text-sm">{interest.age} yrs • 📍 {interest.city}</p>
+                      </div>
+                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                        interest.status === 'accepted' ? 'bg-green-100 text-green-700' :
+                        interest.status === 'declined' ? 'bg-red-100 text-red-700' :
+                        'bg-gold/20 text-gold-dark'
+                      }`}>
+                        {interest.status.charAt(0).toUpperCase() + interest.status.slice(1)}
+                      </span>
+                      <span className="text-text/50 text-sm whitespace-nowrap">{interest.time}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {activeTab === 'shortlist' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {shortlisted.map((profile) => (
+                    <div
+                      key={profile.id}
+                      className="flex items-center gap-4 p-4 bg-cream rounded-xl border border-border hover:shadow-md transition-all"
+                    >
+                      <img
+                        src={profile.image}
+                        alt={profile.name}
+                        className="w-16 h-16 rounded-lg object-cover"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-semibold text-primary">{profile.name}</h4>
+                        <p className="text-text/60 text-sm">📍 {profile.city}</p>
+                      </div>
+                      <span className="text-text/50 text-sm">{profile.time}</span>
+                      <button 
+                        onClick={() => navigate(`/member/${profile.id}`)}
+                        className="px-4 py-2 rounded-lg border-2 border-primary text-primary text-sm font-medium hover:bg-primary/5 transition-all"
+                      >
+                        View Profile
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Sidebar */}
+        <div className="lg:col-span-4 space-y-6">
+          {/* Profile Completion */}
+          <div className="bg-white rounded-2xl shadow-sm border border-border p-6">
+            <h3 className="font-serif font-bold text-primary mb-4">Profile Completion</h3>
+            <div className="mb-4">
+              <div className="flex justify-between text-sm mb-1">
+                <span className="text-text/60">Completion</span>
+                <span className="font-semibold text-primary">85%</span>
+              </div>
+              <div className="h-2 bg-cream rounded-full overflow-hidden">
+                <div className="h-full bg-gradient-to-r from-primary to-gold rounded-full" style={{ width: '85%' }} />
+              </div>
+            </div>
+            <div className="space-y-2 text-sm">
+              <div className="flex items-center gap-2 text-green-600">✅ Basic Info Complete</div>
+              <div className="flex items-center gap-2 text-green-600">✅ Photos Uploaded (3/5)</div>
+              <div className="flex items-center gap-2 text-green-600">✅ Education & Career</div>
+              <div className="flex items-center gap-2 text-green-600">✅ Family Details</div>
+              <div className="flex items-center gap-2 text-gold">⏳ Partner Preferences</div>
+              <div className="flex items-center gap-2 text-gray-400">⭕ Horoscope Details</div>
+              <div className="flex items-center gap-2 text-gray-400">⭕ ID Verification</div>
+            </div>
+            <button className="w-full mt-4 py-2.5 rounded-lg border-2 border-primary text-primary font-medium hover:bg-primary/5 transition-all">
+              Complete Profile
+            </button>
+          </div>
+
+          {/* Quick Stats */}
+          <div className="bg-white rounded-2xl shadow-sm border border-border p-6">
+            <h3 className="font-serif font-bold text-primary mb-4">Your Activity</h3>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="text-center p-3 bg-cream rounded-xl">
+                <div className="text-2xl font-bold text-primary">24</div>
+                <div className="text-text/60 text-sm">Profile Views</div>
+              </div>
+              <div className="text-center p-3 bg-cream rounded-xl">
+                <div className="text-2xl font-bold text-primary">8</div>
+                <div className="text-text/60 text-sm">Interests Received</div>
+              </div>
+              <div className="text-center p-3 bg-cream rounded-xl">
+                <div className="text-2xl font-bold text-primary">5</div>
+                <div className="text-text/60 text-sm">Interests Sent</div>
+              </div>
+              <div className="text-center p-3 bg-cream rounded-xl">
+                <div className="text-2xl font-bold text-primary">12</div>
+                <div className="text-text/60 text-sm">Shortlisted</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Membership Status */}
+          <div className="bg-gradient-to-br from-primary to-primary-dark rounded-2xl p-6 text-white">
+            <h3 className="font-serif font-bold text-xl mb-2">💎 Premium Member</h3>
+            <p className="text-primary-light mb-4">Your membership is active until <strong>March 15, 2025</strong></p>
+            <div className="space-y-2 text-sm text-primary-light">
+              <div className="flex justify-between"><span>Unlimited Profile Views</span><span>✅</span></div>
+              <div className="flex justify-between"><span>Unlimited Interests</span><span>✅</span></div>
+              <div className="flex justify-between"><span>Contact Details Access</span><span>✅</span></div>
+              <div className="flex justify-between"><span>Priority Support</span><span>✅</span></div>
+            </div>
+            <button className="w-full mt-4 py-2.5 rounded-lg bg-gold text-primary font-semibold hover:bg-gold-dark transition-all">
+              Renew Membership
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Preferences Modal */}
+      {showPreferences && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="sticky top-0 bg-white border-b border-border p-4 lg:p-6 flex items-center justify-between">
+              <h2 className="text-2xl font-serif font-bold text-primary">Partner Preferences</h2>
+              <button
+                onClick={() => setShowPreferences(false)}
+                className="text-text/50 hover:text-text text-2xl leading-none"
+              >
+                ×
+              </button>
+            </div>
+            <form className="p-4 lg:p-6 space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">Age From</label>
+                  <select
+                    value={preferences.ageFrom}
+                    onChange={(e) => handlePreferenceChange('ageFrom', parseInt(e.target.value))}
+                    className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                  >
+                    {Array.from({ length: 30 }, (_, i) => 18 + i).map((age) => (
+                      <option key={age} value={age}>{age}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">Age To</label>
+                  <select
+                    value={preferences.ageTo}
+                    onChange={(e) => handlePreferenceChange('ageTo', parseInt(e.target.value))}
+                    className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                  >
+                    {Array.from({ length: 30 }, (_, i) => 18 + i).map((age) => (
+                      <option key={age} value={age}>{age}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">Height From</label>
+                  <select
+                    value={preferences.heightFrom}
+                    onChange={(e) => handlePreferenceChange('heightFrom', e.target.value)}
+                    className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                  >
+                    {['4\'6"', '4\'8"', '4\'10"', '5\'0"', '5\'2"', '5\'4"', '5\'6"', '5\'8"', '5\'10"', '6\'0"', '6\'2"', '6\'4"'].map((h) => (
+                      <option key={h} value={h}>{h}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">Height To</label>
+                  <select
+                    value={preferences.heightTo}
+                    onChange={(e) => handlePreferenceChange('heightTo', e.target.value)}
+                    className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                  >
+                    {['4\'6"', '4\'8"', '4\'10"', '5\'0"', '5\'2"', '5\'4"', '5\'6"', '5\'8"', '5\'10"', '6\'0"', '6\'2"', '6\'4"', '6\'6"'].map((h) => (
+                      <option key={h} value={h}>{h}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-text mb-2">Preferred Communities</label>
+                <div className="flex flex-wrap gap-2">
+                  {communities.map((community) => (
+                    <label key={community} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border bg-cream hover:border-primary/50 transition-all cursor-pointer">
+                      <input
+                        type="checkbox"
+                        value={community}
+                        checked={preferences.communities.includes(community)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            handlePreferenceChange('communities', [...preferences.communities, community]);
+                          } else {
+                            handlePreferenceChange('communities', preferences.communities.filter(c => c !== community));
+                          }
+                        }}
+                        className="text-primary focus:ring-primary"
+                      />
+                      <span className="text-sm">{community}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-text mb-2">Education</label>
+                <div className="flex flex-wrap gap-2">
+                  {educationOptions.map((edu) => (
+                    <label key={edu} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border bg-cream hover:border-primary/50 transition-all cursor-pointer">
+                      <input
+                        type="checkbox"
+                        value={edu}
+                        checked={preferences.education.includes(edu)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            handlePreferenceChange('education', [...preferences.education, edu]);
+                          } else {
+                            handlePreferenceChange('education', preferences.education.filter(e => e !== edu));
+                          }
+                        }}
+                        className="text-primary focus:ring-primary"
+                      />
+                      <span className="text-sm">{edu}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">Profession</label>
+                  <input
+                    type="text"
+                    value={preferences.profession}
+                    onChange={(e) => handlePreferenceChange('profession', e.target.value)}
+                    placeholder="e.g., Software Engineer, Doctor"
+                    className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">City</label>
+                  <input
+                    type="text"
+                    value={preferences.city}
+                    onChange={(e) => handlePreferenceChange('city', e.target.value)}
+                    placeholder="Preferred city"
+                    className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">Marital Status</label>
+                  <select
+                    value={preferences.maritalStatus}
+                    onChange={(e) => handlePreferenceChange('maritalStatus', e.target.value)}
+                    className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                  >
+                    <option value="never_married">Never Married</option>
+                    <option value="divorced">Divorced</option>
+                    <option value="widowed">Widowed</option>
+                    <option value="any">Any</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">Manglik</label>
+                  <select
+                    value={preferences.manglik}
+                    onChange={(e) => handlePreferenceChange('manglik', e.target.value)}
+                    className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                  >
+                    <option value="any">Any</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                    <option value="partial">Partial</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">Diet</label>
+                  <select
+                    value={preferences.diet}
+                    onChange={(e) => handlePreferenceChange('diet', e.target.value)}
+                    className="w-full px-4 py-3 rounded-lg border border-border bg-cream focus:ring-2 focus:ring-primary focus:border-transparent"
+                  >
+                    <option value="any">Any</option>
+                    <option value="vegetarian">Vegetarian</option>
+                    <option value="eggetarian">Eggetarian</option>
+                    <option value="non_vegetarian">Non-Vegetarian</option>
+                    <option value="vegan">Vegan</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex gap-4 pt-4 border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => setShowPreferences(false)}
+                  className="flex-1 py-3 rounded-lg border-2 border-border text-text font-medium hover:bg-cream transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-3 rounded-lg bg-primary text-white font-medium hover:bg-primary-dark transition-all"
+                >
+                  Save Preferences
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
