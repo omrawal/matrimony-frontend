@@ -45,7 +45,10 @@ export default function Login() {
 
       // Redirect based on verification status
       if (userRes.data.is_verified) {
-        navigate('/dashboard');
+        const membershipExpired = userRes.data.renewal_pending
+          || !userRes.data.visibility_expires_at
+          || new Date(userRes.data.visibility_expires_at) < new Date();
+        navigate(membershipExpired ? '/renewal-pending' : '/dashboard');
       } else {
         navigate('/verify-account');
       }

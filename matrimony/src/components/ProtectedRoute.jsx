@@ -49,6 +49,13 @@ export default function ProtectedRoute({ children }) {
     return children;
   }
 
+  const hasCurrentVisibility = Boolean(
+    user.is_verified
+    && !user.renewal_pending
+    && user.visibility_expires_at
+    && new Date(user.visibility_expires_at) >= new Date()
+  );
+
   // Trap unverified users on the verification page
   if (!user.is_verified && location.pathname !== '/verify-account') {
     return <Navigate to="/verify-account" />;
@@ -56,7 +63,15 @@ export default function ProtectedRoute({ children }) {
 
   // Prevent verified users from going back to the verification page
   if (user.is_verified && location.pathname === '/verify-account') {
-    return <Navigate to="/dashboard" />;
+    return <Navigate to={hasCurrentVisibility ? '/dashboard' : '/renewal-pending'} replace />;
+  }
+
+  if (user.is_verified && !hasCurrentVisibility && location.pathname !== '/renewal-pending') {
+    return <Navigate to="/renewal-pending" replace />;
+  }
+
+  if (user.is_verified && hasCurrentVisibility && location.pathname === '/renewal-pending') {
+    return <Navigate to="/dashboard" replace />;
   }
 
   // 2. RETURN children INSTEAD OF <Outlet />

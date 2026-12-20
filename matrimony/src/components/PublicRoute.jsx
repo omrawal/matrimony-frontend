@@ -24,6 +24,11 @@ export default function PublicRoute({ children }) {
         const u = res.data;
         if (u.is_admin_user || u.is_staff) setRedirect('/admin');
         else if (!u.is_verified) setRedirect('/verify-account');
+        else if (
+          u.renewal_pending
+          || !u.visibility_expires_at
+          || new Date(u.visibility_expires_at) < new Date()
+        ) setRedirect('/renewal-pending');
         else setRedirect('/dashboard');
       })
       .catch(() => {

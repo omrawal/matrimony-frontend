@@ -24,7 +24,19 @@ export default function ChangePassword() {
         setUser(res.data);
         if (!res.data.must_change_password) {
           // No forced change pending — send them where they belong.
-          navigate(res.data.is_admin_user || res.data.is_staff ? '/admin' : '/dashboard', { replace: true });
+          const membershipExpired = res.data.renewal_pending
+            || !res.data.visibility_expires_at
+            || new Date(res.data.visibility_expires_at) < new Date();
+          navigate(
+            res.data.is_admin_user || res.data.is_staff
+              ? '/admin'
+              : !res.data.is_verified
+                ? '/verify-account'
+                : membershipExpired
+                  ? '/renewal-pending'
+                  : '/dashboard',
+            { replace: true },
+          );
         }
       })
       .catch(() => {
@@ -57,7 +69,19 @@ export default function ChangePassword() {
       }, { headers: { Authorization: `Token ${token}` } });
 
       const isAdmin = user?.is_admin_user || user?.is_staff;
-      navigate(isAdmin ? '/admin' : user?.is_verified ? '/dashboard' : '/verify-account', { replace: true });
+      const membershipExpired = user?.renewal_pending
+        || !user?.visibility_expires_at
+        || new Date(user.visibility_expires_at) < new Date();
+      navigate(
+        isAdmin
+          ? '/admin'
+          : !user?.is_verified
+            ? '/verify-account'
+            : membershipExpired
+              ? '/renewal-pending'
+              : '/dashboard',
+        { replace: true },
+      );
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to change password.');
     } finally {

@@ -25,6 +25,7 @@ import AdminAuditLogs from './pages/AdminAuditLogs';
 import AdminGroups from './pages/AdminGroups';
 import AdminStaffManagement from './admin/pages/AdminStaffManagement';
 import ChangePassword from './pages/ChangePassword';
+import RenewalPending from './pages/RenewalPending';
 
 export default function App() {
   return (
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="/shortlist" element={<ProtectedRoute><Layout><Shortlist /></Layout></ProtectedRoute>} />
         <Route path="/member/:id" element={<ProtectedRoute><Layout><MemberProfile/></Layout></ProtectedRoute>} />
         <Route path="/verify-account" element={<ProtectedRoute><Layout><VerifyAccount /></Layout></ProtectedRoute>} />
+        <Route path="/renewal-pending" element={<ProtectedRoute><Layout showFooter={false}><RenewalPending /></Layout></ProtectedRoute>} />
         
         {/* Protected Admin Routes with AdminLayout */}
         <Route element={<AdminRoute><AdminLayout /></AdminRoute>}>
