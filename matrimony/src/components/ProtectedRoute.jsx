@@ -39,19 +39,22 @@ export default function ProtectedRoute({ children }) {
   
   if (!user) return <Navigate to="/login" />;
 
-  if (user.is_staff) {
-    // If the admin lands on the root, user dashboard, or verification page, 
-    // redirect them instantly to the admin dashboard.
-    if (location.pathname === '/profile') {
-      return <Navigate to="/admin/users" />;
+  if (user.is_staff || user.is_admin_user) {
+    // Block admins/staff from all member-facing pages.
+    const memberPaths = ['/', '/dashboard', '/profile', '/verify-account', '/shortlist'];
+    if (memberPaths.includes(location.pathname) || location.pathname.startsWith('/member/')) {
+      return <Navigate to="/admin" replace />;
     }
-    
-    if (['/', '/dashboard', '/verify-account'].includes(location.pathname)) {
-      return <Navigate to="/admin" />;
-    }
-    // Otherwise, let them access the route they requested
+    // Admin routes are handled by AdminRoute; let them through here.
     return children;
   }
+
+  const hasCurrentVisibility = Boolean(
+    user.is_verified
+    && !user.renewal_pending
+    && user.visibility_expires_at
+    && new Date(user.visibility_expires_at) >= new Date()
+  );
 
   // Trap unverified users on the verification page
   if (!user.is_verified && location.pathname !== '/verify-account') {
@@ -60,7 +63,15 @@ export default function ProtectedRoute({ children }) {
 
   // Prevent verified users from going back to the verification page
   if (user.is_verified && location.pathname === '/verify-account') {
-    return <Navigate to="/dashboard" />;
+    return <Navigate to={hasCurrentVisibility ? '/dashboard' : '/renewal-pending'} replace />;
+  }
+
+  if (user.is_verified && !hasCurrentVisibility && location.pathname !== '/renewal-pending') {
+    return <Navigate to="/renewal-pending" replace />;
+  }
+
+  if (user.is_verified && hasCurrentVisibility && location.pathname === '/renewal-pending') {
+    return <Navigate to="/dashboard" replace />;
   }
 
   // 2. RETURN children INSTEAD OF <Outlet />

@@ -23,23 +23,13 @@ export default function PhotoManager({
     try {
       // Loop through and upload each selected file
       for (const file of files) {
-        // 1. Get Signature
-        const sigResponse = await axios.get(`${API_URL}/get-signature/`, {
-          headers: { Authorization: `Token ${token}` }
-        });
-        const { signature, timestamp, api_key, cloud_name, folder } = sigResponse.data;
-
-        // 2. Prepare FormData
+        // Upload to backend proxy (avoids DNS issues with api.cloudinary.com)
         const formData = new FormData();
         formData.append('file', file);
-        formData.append('api_key', api_key);
-        formData.append('timestamp', timestamp);
-        formData.append('signature', signature);
-        formData.append('folder', folder);
-        // 3. Upload to Cloudinary
-        const cloudinaryRes = await axios.post(
-          `https://api.cloudinary.com/v1_1/${cloud_name}/image/upload`,
-          formData
+
+        const cloudinaryRes = await axios.post(`${API_URL}/cloudinary-upload/`,
+          formData,
+          { headers: { Authorization: `Token ${token}` } }
         );
 
         newUploadedUrls.push(cloudinaryRes.data.secure_url);
@@ -91,7 +81,7 @@ export default function PhotoManager({
       <div className="flex justify-between items-end">
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Your Photos</h3>
-          <p className="text-sm text-gray-500">Upload at least one photo. Select your favorite as your profile picture.</p>
+          <p className="text-sm text-gray-500">New photos require staff approval before appearing publicly. You may delete them or select an approved profile picture without extra approval.</p>
         </div>
         
         <input
