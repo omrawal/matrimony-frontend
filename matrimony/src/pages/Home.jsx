@@ -128,6 +128,12 @@ export default function Home() {
                 Register
               </Link>
               <Link
+                to="/login"
+                className="w-full sm:w-auto px-8 py-4 rounded-lg border-2 border-primary text-primary font-semibold text-lg hover:bg-primary/5 transition-all"
+              >
+                Login
+              </Link>
+              <Link
                 to="/dashboard"
                 className="w-full sm:w-auto px-8 py-4 rounded-lg border-2 border-primary text-primary font-semibold text-lg hover:bg-primary/5 transition-all"
               >
