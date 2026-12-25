@@ -7,8 +7,10 @@ import { API_URL } from '../utils/api';
 export default function Register() {
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isContinuing, setIsContinuing] = useState(false);
   const [generatedId, setGeneratedId] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
+  const [continueError, setContinueError] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -144,6 +146,31 @@ export default function Register() {
     }
   };
 
+  const handleContinueToProfile = async () => {
+    setContinueError('');
+    setIsContinuing(true);
+    try {
+      const response = await axios.post(`${API_URL}/login/`, {
+        username: generatedId,
+        password: formData.password,
+      });
+      if (!response.data.token || !response.data.user_id) {
+        throw new Error('Login response did not include the required session details.');
+      }
+
+      localStorage.setItem('token', response.data.token);
+      localStorage.setItem('user_id', response.data.user_id);
+      navigate('/verify-account', { replace: true });
+    } catch (err) {
+      console.error('Automatic sign-in after registration failed:', err);
+      setContinueError(
+        'Your profile was created, but automatic sign-in failed. Please sign in with your new ID and password.'
+      );
+    } finally {
+      setIsContinuing(false);
+    }
+  };
+
   const dateOfBirthAge = formData.date_of_birth.length === 10
     ? calculateAge(formData.date_of_birth)
     : null;
@@ -170,7 +197,26 @@ export default function Register() {
           <div className="text-xs text-text/60 bg-cream p-4 rounded-lg border border-border">
             <p><strong>Note:</strong> To ensure community trust, additional details (like Government ID proof) will be required to unlock full features.</p>
           </div>
-          <Button onClick={() => navigate('/login')} className="w-full py-3">Proceed to Login</Button>
+          {continueError && (
+            <p role="alert" className="text-sm font-medium text-red-600">
+              {continueError}
+            </p>
+          )}
+          <Button
+            onClick={handleContinueToProfile}
+            disabled={isContinuing}
+            className="w-full py-3"
+          >
+            {isContinuing ? 'Signing in...' : 'Continue to profile setup'}
+          </Button>
+          {continueError && (
+            <Button
+              onClick={() => navigate('/login')}
+              className="w-full py-3"
+            >
+              Sign in manually
+            </Button>
+          )}
         </div>
       </div>
     );
