@@ -15,7 +15,7 @@ export default function RenewalPending() {
         You won’t be able to browse other profiles or appear in member search until renewal is complete.
       </p>
       <a
-        href="mailto:support@brahmansevasamaj.org?subject=Profile%20renewal%20request"
+        href="mailto:bsskandivali@gmail.com?subject=Profile%20renewal%20request"
         className="mt-6 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 font-semibold text-white hover:bg-primary-dark"
       >
         Contact admin to renew

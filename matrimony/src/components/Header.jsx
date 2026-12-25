@@ -6,6 +6,7 @@ import { PermissionGate } from './PermissionGate';
 export default function Header() {
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
+  const hasToken = !!localStorage.getItem('token');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const toggleMobileMenu = () => setMobileMenuOpen(!mobileMenuOpen);
@@ -33,7 +34,7 @@ export default function Header() {
                 <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
                 <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/>
               </svg> 
-              support@brahmansevasamaj.org
+              bsskandivali@gmail.com
             </span>
           </div>
           <div className="flex items-center gap-4">
@@ -110,12 +111,14 @@ export default function Header() {
             {/* Actions - right side */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-3">
               <ThemeToggle />
-              <button
-                onClick={handleLogout}
-                className="hidden sm:block px-4 py-2 rounded-lg text-sm font-bold border border-red-200 text-red-600 dark:border-red-900/50 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-              >
-                Logout
-              </button>
+              {hasToken && (
+                <button
+                  onClick={handleLogout}
+                  className="px-4 py-2 rounded-lg text-sm font-bold border border-red-200 text-red-600 dark:border-red-900/50 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                >
+                  Logout
+                </button>
+              )}
               
               {/* Mobile Menu Button */}
               <button
@@ -157,7 +160,9 @@ export default function Header() {
                 </>
               )}
               <div className="pt-2 border-t border-border flex gap-2">
-                <button onClick={handleLogout} className="flex-1 text-center py-2 text-text font-medium">Logout</button>
+                {hasToken && (
+                  <button onClick={handleLogout} className="flex-1 text-center py-2 text-text font-medium">Logout</button>
+                )}
               </div>
             </div>
           </div>
