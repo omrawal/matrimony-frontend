@@ -2,6 +2,8 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import TermsAndConditions from './pages/TermsAndConditions';
+import PrivacyPolicy from './pages/PrivacyPolicy';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -35,6 +37,8 @@ export default function App() {
         <Route path="/" element={<Layout showFooter={true}><Home /></Layout>} />
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+        <Route path="/terms-and-conditions" element={<PublicRoute><TermsAndConditions /></PublicRoute>} />
+        <Route path="/privacy-policy" element={<PublicRoute><PrivacyPolicy /></PublicRoute>} />
         
         {/* Forced password change - accessible with token but before role/verification checks */}
         <Route path="/change-password" element={<ChangePassword />} />

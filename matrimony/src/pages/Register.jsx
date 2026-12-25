@@ -59,7 +59,7 @@ export default function Register() {
   };
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value, checked } = e.target;
     
     // Format phone_number - only digits, max 10
     if (name === 'phone_number') {
@@ -82,8 +82,11 @@ export default function Register() {
             }
         }
         setFormData({ ...formData, [name]: formatted });
+    } else if (name === 'terms_accepted') {
+      // For checkboxes, use the checked state instead of value prop
+      setFormData({ ...formData, [name]: checked });
     } else {
-        setFormData({ ...formData, [name]: value });
+      setFormData({ ...formData, [name]: value });
     }
     setErrorMessage('');
   };
@@ -404,6 +407,27 @@ export default function Register() {
                 </p>
               )}
             </div>
+
+            {/* Terms and Conditions acceptance - not mandatory but recommended */}
+            <div className="space-y-1 pt-2">
+              <label className="flex items-center gap-2 text-xs text-text/60">
+                <input
+                  type="checkbox"
+                  name="terms_accepted"
+                  value="yes"
+                /> I agree to the
+                <a
+                  href="/terms-and-conditions"
+                  className="text-primary hover:underline transition-colors"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Terms of Service and Privacy Policy
+                </a>
+                {/* To review the full terms before registering. */}
+              </label>
+            </div>
+
             <input
               type="email"
               className="w-full p-3 rounded-lg border border-border bg-white text-sm text-text focus:outline-primary focus:ring-2 focus:ring-primary"
