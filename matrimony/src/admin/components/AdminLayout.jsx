@@ -120,6 +120,8 @@ function getPageTitle(pathname) {
     '/admin/verifications': 'Pending Verifications',
     '/admin/renewals': 'Renewals',
     '/admin/photos': 'Photo Moderation',
+    '/admin/events': 'Event Gallery',
+    '/admin/success-stories': 'Success Stories',
     '/admin/analytics': 'Analytics',
     '/admin/admin/users': 'Admin Users',
     '/admin/admin/staff': 'Manage Staff',

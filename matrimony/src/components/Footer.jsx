@@ -55,6 +55,8 @@ export default function Footer() {
               <li><Link to="/register" className="text-white/70 hover:text-gold transition-colors">Register</Link></li>
               <li><Link to="/login" className="text-white/70 hover:text-gold transition-colors">Login</Link></li>
               <li><Link to="/profile" className="text-white/70 hover:text-gold transition-colors">My Profile</Link></li>
+              <li><Link to="/event-gallery" className="text-white/70 hover:text-gold transition-colors">Event Gallery</Link></li>
+              <li><Link to="/success-gallery" className="text-white/70 hover:text-gold transition-colors">Success Gallery</Link></li>
             </ul>
           </div>
           

@@ -26,6 +26,8 @@ const navigation = [
     permissions: ['photos.view'],
     children: [
       { name: 'Photo Moderation', path: '/admin/photos', permissions: ['photos.view'] },
+      { name: 'Event Gallery', path: '/admin/events', permissions: ['photos.view'] },
+      { name: 'Success Stories', path: '/admin/success-stories', permissions: ['photos.view'] },
     ],
   },
   {

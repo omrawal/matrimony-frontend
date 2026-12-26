@@ -28,6 +28,10 @@ import AdminGroups from './pages/AdminGroups';
 import AdminStaffManagement from './admin/pages/AdminStaffManagement';
 import ChangePassword from './pages/ChangePassword';
 import RenewalPending from './pages/RenewalPending';
+import EventGallery from './pages/EventGallery';
+import SuccessGallery from './pages/SuccessGallery';
+import AdminEvents from './pages/AdminEvents';
+import AdminSuccessStories from './pages/AdminSuccessStories';
 
 export default function App() {
   return (
@@ -39,6 +43,8 @@ export default function App() {
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
         <Route path="/terms-and-conditions" element={<PublicRoute><TermsAndConditions /></PublicRoute>} />
         <Route path="/privacy-policy" element={<PublicRoute><PrivacyPolicy /></PublicRoute>} />
+        <Route path="/event-gallery" element={<Layout showFooter={true}><EventGallery /></Layout>} />
+        <Route path="/success-gallery" element={<Layout showFooter={true}><SuccessGallery /></Layout>} />
         
         {/* Forced password change - accessible with token but before role/verification checks */}
         <Route path="/change-password" element={<ChangePassword />} />
@@ -58,6 +64,8 @@ export default function App() {
           <Route path="/admin/verifications" element={<AdminVerifications />} />
           <Route path="/admin/renewals" element={<AdminRenewals />} />
           <Route path="/admin/photos" element={<AdminPhotos />} />
+          <Route path="/admin/events" element={<AdminEvents />} />
+          <Route path="/admin/success-stories" element={<AdminSuccessStories />} />
           <Route path="/admin/analytics" element={<AdminAnalytics />} />
           <Route path="/admin/create-user" element={<AdminPermissionRoute permissions={['users.create']}><AdminCreateUser /></AdminPermissionRoute>} />
           <Route path="/admin/admin/staff" element={<AdminStaffManagement />} />
