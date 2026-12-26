@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { API_URL } from '../utils/api';
 
 const DEVELOPER_INFO = {
   name: 'omrawal',
@@ -12,31 +13,52 @@ const DEVELOPER_INFO = {
   ]
 };
 
+// Banner interval in milliseconds. Set via VITE_BANNER_INTERVAL_MS in .env.
+// Default: 600000 (10 minutes). Change this value in .env to adjust frequency.
+const BANNER_INTERVAL_MS = Number(process.env.VITE_BANNER_INTERVAL_MS) || 600000;
+
+// Check if user is activated (has a valid token)
+const isActivated = () => {
+  try {
+    const token = localStorage.getItem('token');
+    if (!token) return false;
+    // Minimal check - just verify token exists and user is logged in
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export default function DeveloperBanner() {
   const [showBanner, setShowBanner] = useState(false);
-  const [hasSeen, hasSeenLocal = useState(false)] = useState(() => {
-    // Check if user has already dismissed this banner
-    const stored = localStorage.getItem('developer_banner_dismissed');
-    return stored === 'true';
-  });
+  const [isActivatedUser, setIsActivatedUser] = useState(isActivated());
 
-  // Show banner after 10 minutes (600000ms) of page load or last dismissal
+  // Check activation status on mount
   useEffect(() => {
-    if (hasSeen) return;
+    setIsActivatedUser(isActivated());
+  }, []);
+
+  // Show banner after interval (configurable) for activated users only
+  useEffect(() => {
+    if (!isActivatedUser) return;
 
     const timer = setTimeout(() => {
       setShowBanner(true);
-    }, 600000); // 10 minutes
+    }, DEFAULT_INTERVAL);
 
     return () => clearTimeout(timer);
-  }, [hasSeen]);
+  }, [isActivatedUser, DEFAULT_INTERVAL]);
+
+  // Open link in new tab
+  const openLink = (url) => {
+    window.open(url, '_blank', { noreferrer: true,noopener: true });
+  };
 
   const dismiss = () => {
     setShowBanner(false);
-    localStorage.setItem('developer_banner_dismissed', 'true');
   };
 
-  if (hasSeen || !showBanner) return null;
+  if (!isActivatedUser || !showBanner) return null;
 
   return (
     <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-white text-primary shadow-2xl rounded-2xl px-6 py-8 max-w-md w-full z-50 animate-in fade-in">
@@ -70,8 +92,7 @@ export default function DeveloperBanner() {
               <a
                 key={i}
                 href={`https://omrawal.com/project/${i}`}
-                target="_blank"
-                rel="noopener noreferrer"
+                onClick={(e) => { e.preventDefault(); openLink(`https://omrawal.com/project/${i}`); }}
                 className="flex-1 bg-cream text-primary py-1 rounded-lg text-xs font-medium hover:bg-border/40 transition-colors"
               >
                 {project}
@@ -81,8 +102,7 @@ export default function DeveloperBanner() {
           <div>
             <a
               href="mailto:omrawal@example.com"
-              target="_blank"
-              rel="noopener noreferrer"
+              onClick={(e) => { e.preventDefault(); openLink('mailto:omrawal@example.com'); }}
               className="text-primary text-sm hover:underline transition-colors"
             >
               Contact Developer
