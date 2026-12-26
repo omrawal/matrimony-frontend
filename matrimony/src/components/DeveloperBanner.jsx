@@ -15,7 +15,7 @@ const DEVELOPER_INFO = {
 
 // Banner interval in milliseconds. Set via VITE_BANNER_INTERVAL_MS in .env.
 // Default: 600000 (10 minutes). Change this value in .env to adjust frequency.
-const BANNER_INTERVAL_MS = Number(process.env.VITE_BANNER_INTERVAL_MS) || 600000;
+const BANNER_INTERVAL_MS = Number(import.meta.env.VITE_BANNER_INTERVAL_MS) || 600000;
 
 // Check if user is activated (has a valid token)
 const isActivated = () => {
@@ -44,10 +44,10 @@ export default function DeveloperBanner() {
 
     const timer = setTimeout(() => {
       setShowBanner(true);
-    }, DEFAULT_INTERVAL);
+    }, BANNER_INTERVAL_MS);
 
     return () => clearTimeout(timer);
-  }, [isActivatedUser, DEFAULT_INTERVAL]);
+  }, [isActivatedUser, BANNER_INTERVAL_MS]);
 
   // Open link in new tab
   const openLink = (url) => {

@@ -21,7 +21,8 @@ export default function Register() {
     last_name: '',
     phone_number: '',
     date_of_birth: '',
-    gender: ''
+    gender: '',
+    terms_accepted: false
   });
 
   const calculateAge = (dobString) => {
@@ -102,6 +103,9 @@ export default function Register() {
     }
     if (formData.password.length < 8) {
       return setErrorMessage('Password must be at least 8 characters long.');
+    }
+    if (!formData.terms_accepted) {
+      return setErrorMessage('You must accept the Terms of Service and Privacy Policy to register.');
     }
     if (formData.password !== confirmPassword) {
       return setErrorMessage('Passwords do not match.');
@@ -414,6 +418,8 @@ export default function Register() {
                 <input
                   type="checkbox"
                   name="terms_accepted"
+                  checked={formData.terms_accepted}
+                  onChange={handleChange}
                   value="yes"
                 /> I agree to the
                 <a
