@@ -2,6 +2,7 @@ import React from 'react';
 import Header from './Header';
 import Footer from './Footer';
 import MemberRenewalBanner from './MemberRenewalBanner';
+import DeveloperBanner from './DeveloperBanner';
 
 export default function Layout({ children, showFooter = true }) {
   return (
@@ -11,6 +12,7 @@ export default function Layout({ children, showFooter = true }) {
       <main className="flex-1 py-8 lg:py-12">
         <div className="container">
           {children}
+          <DeveloperBanner />
         </div>
       </main>
       {showFooter && <Footer />}

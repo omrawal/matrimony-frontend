@@ -32,13 +32,14 @@ import EventGallery from './pages/EventGallery';
 import SuccessGallery from './pages/SuccessGallery';
 import AdminEvents from './pages/AdminEvents';
 import AdminSuccessStories from './pages/AdminSuccessStories';
+import DeveloperBanner from './components/DeveloperBanner';
 
 export default function App() {
   return (
     <Router>
       <Routes>
         {/* Public Routes */}
-        <Route path="/" element={<Layout showFooter={true}><Home /></Layout>} />
+        <Route path="/" element={<Layout showFooter={true}><Home /><DeveloperBanner /></Layout>} />
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
         <Route path="/terms-and-conditions" element={<PublicRoute><TermsAndConditions /></PublicRoute>} />
@@ -50,7 +51,7 @@ export default function App() {
         <Route path="/change-password" element={<ChangePassword />} />
         
         {/* Protected User Routes */}
-        <Route path="/dashboard" element={<ProtectedRoute><Layout><Dashboard /></Layout></ProtectedRoute>} />
+        <Route path="/dashboard" element={<ProtectedRoute><Layout showFooter={true}><Dashboard /></Layout></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Layout><Profile /></Layout></ProtectedRoute>} />
         <Route path="/shortlist" element={<ProtectedRoute><Layout><Shortlist /></Layout></ProtectedRoute>} />
         <Route path="/member/:id" element={<ProtectedRoute><Layout><MemberProfile/></Layout></ProtectedRoute>} />

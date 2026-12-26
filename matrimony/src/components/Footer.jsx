@@ -61,6 +61,13 @@ export default function Footer() {
           </div>
           
           <div>
+            <h4 className="font-semibold text-gold mb-5 tracking-wider uppercase text-sm">About</h4>
+            <ul className="space-y-3">
+              <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Developed by omrawal</Link></li>
+            </ul>
+          </div>
+          
+          <div>
             <h4 className="font-semibold text-gold mb-5 tracking-wider uppercase text-sm">Contact & Support</h4>
             <ul className="space-y-3">
               <li>
