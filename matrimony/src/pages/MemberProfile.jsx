@@ -119,6 +119,14 @@ export default function MemberProfile() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
 
+      {/* Mobile back button */}
+      <button
+        onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/dashboard'))}
+        className="sm:hidden -ml-2 inline-flex items-center gap-2 text-sm font-semibold text-text/60 hover:text-primary transition px-2 py-1"
+      >
+        ← Back
+      </button>
+
       {/* Header / Avatar Section */}
       <div className="bg-white border border-border rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
         <div className="w-24 h-24 rounded-full bg-cream flex items-center justify-center text-4xl overflow-hidden border-2 border-primary/20">

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { LOCATION_OPTIONS, CAST_OPTIONS, generateHeightOptions } from '../utils/constants';
 
 const emptyForm = {
-  username: '', password: '', first_name: '', last_name: '', email: '',
+  username: '', password: '', confirm_password: '', first_name: '', last_name: '', email: '',
   phone_number: '', date_of_birth: '', time_of_birth: '', place_of_birth: '',
   gender: 'male', cast: '', location: '', height: '', weight: '', complexion: 'Fair',
   mother_name: '', father_name: '', mother_contact: '', father_contact: '',
@@ -21,11 +21,14 @@ export default function AdminCreateUser() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!form.first_name || !form.last_name || !form.email || !form.phone_number) {
-      return alert('Please fill all required fields (name, email, phone).');
+    if (!form.first_name || !form.last_name || !form.phone_number) {
+      return alert('Please fill all required fields (name, phone).');
     }
     if (!form.password || form.password.length < 8) {
       return alert('Password must be at least 8 characters.');
+    }
+    if (form.password !== form.confirm_password) {
+      return alert('Passwords do not match.');
     }
     setLoading(true);
     const token = localStorage.getItem('token');
@@ -64,7 +67,8 @@ export default function AdminCreateUser() {
           <h3 className="text-lg font-serif font-bold text-primary mb-4">Account</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div><label className={labelCls}>Password *</label><input type="password" name="password" value={form.password} onChange={set} className={inputCls} minLength="8" required /></div>
-            <div><label className={labelCls}>Email *</label><input type="email" name="email" value={form.email} onChange={set} className={inputCls} required /></div>
+            <div><label className={labelCls}>Confirm Password *</label><input type="password" name="confirm_password" value={form.confirm_password} onChange={set} className={inputCls} minLength="8" required /></div>
+            <div><label className={labelCls}>Email (Optional)</label><input type="email" name="email" value={form.email} onChange={set} className={inputCls} /></div>
             <div><label className={labelCls}>Phone Number * (10 digits)</label><input type="tel" name="phone_number" value={form.phone_number} onChange={set} className={inputCls} maxLength="10" pattern="[0-9]{10}" required /></div>
             <div><label className={labelCls}>Gender *</label>
               <select name="gender" value={form.gender} onChange={set} className={inputCls}><option value="male">Male</option><option value="female">Female</option></select>

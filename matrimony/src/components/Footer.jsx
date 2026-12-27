@@ -55,6 +55,15 @@ export default function Footer() {
               <li><Link to="/register" className="text-white/70 hover:text-gold transition-colors">Register</Link></li>
               <li><Link to="/login" className="text-white/70 hover:text-gold transition-colors">Login</Link></li>
               <li><Link to="/profile" className="text-white/70 hover:text-gold transition-colors">My Profile</Link></li>
+              <li><Link to="/event-gallery" className="text-white/70 hover:text-gold transition-colors">Event Gallery</Link></li>
+              <li><Link to="/success-gallery" className="text-white/70 hover:text-gold transition-colors">Success Gallery</Link></li>
+            </ul>
+          </div>
+          
+          <div>
+            <h4 className="font-semibold text-gold mb-5 tracking-wider uppercase text-sm">About</h4>
+            <ul className="space-y-3">
+              <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Developed by omrawal</Link></li>
             </ul>
           </div>
           
@@ -67,8 +76,8 @@ export default function Footer() {
                 </a>
               </li>
               <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Help Center</Link></li>
-              <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Privacy Policy</Link></li>
-              <li><Link to="#" className="text-white/70 hover:text-gold transition-colors">Terms of Service</Link></li>
+              <li><Link to="/terms-and-conditions" className="text-white/70 hover:text-gold transition-colors">Terms of Service</Link></li>
+              <li><Link to="/privacy-policy" className="text-white/70 hover:text-gold transition-colors">Privacy Policy</Link></li>
             </ul>
           </div>
         </div>

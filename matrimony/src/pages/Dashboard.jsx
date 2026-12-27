@@ -471,30 +471,35 @@ export default function Dashboard() {
         <div className="lg:col-span-8 space-y-6">
           {/* Tabs */}
           <div className="bg-white rounded-2xl shadow-sm border border-border overflow-hidden">
-            <div className="flex overflow-x-auto border-b border-border">
-              {[
-                { id: 'matches', label: 'Matches', count: matches.length },
-                { id: 'search', label: 'Search', count: null },
-                { id: 'visitors', label: 'Visitors', count: visitors.length },
-                { id: 'received', label: 'Interests Received', count: interestsReceived.length },
-                { id: 'sent', label: 'Interests Sent', count: interestsSent.length },
-                { id: 'mutual', label: 'Mutual Matches', count: mutualMatches.length },
-                { id: 'shortlist', label: 'Shortlist', count: shortlisted.length },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex-shrink-0 py-4 px-4 text-center text-sm font-medium transition-all ${
-                    activeTab === tab.id
-                      ? 'text-primary border-b-2 border-primary bg-primary/5'
-                      : 'text-text/60 hover:text-text hover:bg-cream'
-                  }`}
-                >
-                  {tab.label} {tab.count !== null && (
-                    <span className="ml-2 px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary">{tab.count}</span>
-                  )}
-                </button>
-              ))}
+            <div className="relative">
+              <div className="flex overflow-x-auto border-b border-border scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {[
+                  { id: 'matches', label: 'Matches', short: 'Matches', count: matches.length },
+                  { id: 'search', label: 'Search', short: 'Search', count: null },
+                  { id: 'visitors', label: 'Visitors', short: 'Visitors', count: visitors.length },
+                  { id: 'received', label: 'Interests Received', short: 'Inbox', count: interestsReceived.length },
+                  { id: 'sent', label: 'Interests Sent', short: 'Sent', count: interestsSent.length },
+                  { id: 'mutual', label: 'Mutual Matches', short: 'Mutual', count: mutualMatches.length },
+                  { id: 'shortlist', label: 'Shortlist', short: 'Saved', count: shortlisted.length },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex-shrink-0 py-4 px-3 sm:px-4 text-center text-sm font-medium transition-all ${
+                      activeTab === tab.id
+                        ? 'text-primary border-b-2 border-primary bg-primary/5'
+                        : 'text-text/60 hover:text-text hover:bg-cream'
+                    }`}
+                  >
+                    <span className="sm:hidden">{tab.short}</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
+                    {tab.count !== null && (
+                      <span className="ml-1.5 sm:ml-2 px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs rounded-full bg-primary/10 text-primary">{tab.count}</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white to-transparent sm:hidden" />
             </div>
 
             {/* Tab Content */}

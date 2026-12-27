@@ -128,6 +128,12 @@ export default function Home() {
                 Register
               </Link>
               <Link
+                to="/login"
+                className="w-full sm:w-auto px-8 py-4 rounded-lg border-2 border-primary text-primary font-semibold text-lg hover:bg-primary/5 transition-all"
+              >
+                Login
+              </Link>
+              <Link
                 to="/dashboard"
                 className="w-full sm:w-auto px-8 py-4 rounded-lg border-2 border-primary text-primary font-semibold text-lg hover:bg-primary/5 transition-all"
               >
@@ -339,6 +345,46 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Gallery Section */}
+      <section className="py-16 lg:py-20 bg-cream">
+        <div className="container">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl lg:text-4xl font-serif font-bold text-primary mb-4">
+              Our Gallery
+            </h2>
+            <p className="text-text/70 max-w-2xl mx-auto">
+              Explore our community events and celebrate the unions we've helped create
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 max-w-4xl mx-auto">
+            <Link
+              to="/event-gallery"
+              className="bg-white rounded-2xl p-8 shadow-sm border border-border hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-center group"
+            >
+              <div className="text-5xl mb-4">📸</div>
+              <h3 className="text-xl font-serif font-bold text-primary mb-3 group-hover:text-primary-dark transition-colors">
+                Event Gallery
+              </h3>
+              <p className="text-text/70 leading-relaxed">
+                Photos from past Brahman Seva Samaj events and celebrations
+              </p>
+            </Link>
+            <Link
+              to="/success-gallery"
+              className="bg-white rounded-2xl p-8 shadow-sm border border-border hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-center group"
+            >
+              <div className="text-5xl mb-4">💑</div>
+              <h3 className="text-xl font-serif font-bold text-primary mb-3 group-hover:text-primary-dark transition-colors">
+                Success Gallery
+              </h3>
+              <p className="text-text/70 leading-relaxed">
+                Celebrated marriages and engagements from our community
+              </p>
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Success Stories Section (only shown when there are real stories) */}
       {successStories.length > 0 && (
       <section className="py-16 lg:py-20 bg-cream">
@@ -352,27 +398,43 @@ export default function Home() {
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-            {successStories.map((story, index) => (
+            {successStories.slice(0, 3).map((story, index) => (
               <div
                 key={index}
                 className="bg-white rounded-2xl overflow-hidden shadow-sm border border-border hover:shadow-xl transition-all duration-300"
               >
                 <div className="relative h-48">
-                  <img
-                    src={story.image}
-                    alt={`${story.couple} - ${story.community}`}
-                    className="w-full h-full object-cover"
-                  />
+                  {story.photo_url ? (
+                    <img
+                      src={story.photo_url}
+                      alt={`${story.male_name} & ${story.female_name}`}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-primary/10 flex items-center justify-center text-primary/40 text-4xl">
+                      💍
+                    </div>
+                  )}
                   <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4 text-white">
-                    <p className="font-serif font-bold text-lg">{story.couple}</p>
-                    <p className="text-gold text-sm">{story.community} • {story.location}</p>
+                    <p className="font-serif font-bold text-lg">{story.male_name} & {story.female_name}</p>
+                    <p className="text-gold text-sm">{story.photo_type_display}</p>
                   </div>
                 </div>
                 <div className="p-6">
-                  <p className="text-text/70 leading-relaxed italic">"{story.story}"</p>
+                  <p className="text-text/70 leading-relaxed">
+                    {story.male_title} &amp; {story.female_title}
+                  </p>
                 </div>
               </div>
             ))}
+          </div>
+          <div className="text-center mt-10">
+            <Link
+              to="/success-gallery"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border-2 border-primary text-primary font-semibold hover:bg-primary/5 transition-all"
+            >
+              View All Success Stories →
+            </Link>
           </div>
         </div>
       </section>
